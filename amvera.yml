@@ -1,1 +1,11 @@
-
+meta:
+  environment: node
+  toolchain:
+    name: npm
+    version: 20
+build:
+  skip: false
+run:
+  command: npm start
+  containerPort: 8787
+  persistenceMount: /data
