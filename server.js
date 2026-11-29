@@ -4196,20 +4196,7 @@ const server = http.createServer(async (req, res) => {
             ? Boolean(parsed.freezetime)
             : (("freeze_time" in parsed) ? Boolean(parsed.freeze_time) : Boolean(roundObj.freezetime || roundObj.freeze_time));
 
-          const newRound = (nextRoundNum !== null && r.prevRoundNum !== null && nextRoundNum !== r.prevRoundNum)
-            || (nextFreeze && !r.prevFreezetime);
-          r.prevRoundNum = nextRoundNum !== null ? nextRoundNum : r.prevRoundNum;
-          r.prevFreezetime = nextFreeze;
-
-          if ((prevMap && nextMap && prevMap !== nextMap) || newRound) {
-            r.nadeTracker.clear();
-            r.killfeed = [];
-            if (prevMap !== nextMap) r.prevPlayers.clear();
-          }
-
-         const prevBomb = r.latest.bomb;
-          const nextBomb = pickPos(parsed.bomb);
-          const nextDropped = pickPos(parsed.bomb_drconst nextRoundResetAt = pickNumber(parsed.round_reset_at) || 0;
+          const nextRoundResetAt = pickNumber(parsed.round_reset_at) || 0;
           const mapChanged = Boolean(prevMap && nextMap && prevMap !== nextMap);
           const resetChanged = nextRoundResetAt > 0 && nextRoundResetAt !== r.prevRoundResetAt;
           const newRound = (nextRoundNum !== null && r.prevRoundNum !== null && nextRoundNum !== r.prevRoundNum)
@@ -4279,40 +4266,6 @@ const server = http.createServer(async (req, res) => {
             dropped_weapons: nextDroppedWeps,
             shots_ev: nextShots,
             round_reset_at: nextRoundResetAt,
-            killfeed: r.killfeed,
-            viewers: r.clients.size,
-          };opped, parsed.dropped_bomb, parsed.c4_dropped);
-
-          let plantedAt = r.latest.bomb_planted_at || 0;
-          if (nextBomb && !prevBomb) {
-            plantedAt = Date.now();
-          } else if (!nextBomb) {
-            plantedAt = 0;
-          }
-
-          const nextPlayers = Array.isArray(parsed.players) ? parsed.players : r.latest.players;
-          updateRoomKillfeed(r, nextPlayers);
-          const nextNades = processRoomNades(r, parsed);
-
-          r.latest = {
-            map: nextMap,
-            time: typeof parsed.time === "number" ? parsed.time : r.latest.time,
-            uid: parsed.uid ?? r.latest.uid,
-            local_team: typeof parsed.local_team === "number" ? parsed.local_team : r.latest.local_team,
-            local_p: pickPos(parsed.local_p) || r.latest.local_p,
-            yaw: typeof parsed.yaw === "number" ? parsed.yaw : r.latest.yaw,
-            players: nextPlayers,
-            bomb: nextBomb,
-            bomb_dropped: nextDropped,
-            bomb_left: pickNumber(parsed.bomb_left, parsed.c4_left),
-            bomb_defusing: Boolean(parsed.bomb_defusing || parsed.c4_defusing),
-            bomb_planted_at: plantedAt,
-            score_ct: nextScoreCt !== null ? nextScoreCt : r.latest.score_ct,
-            score_t: nextScoreT !== null ? nextScoreT : r.latest.score_t,
-            round_num: nextRoundNum !== null ? nextRoundNum : r.latest.round_num,
-            round_left: nextRoundLeft,
-            freezetime: nextFreeze,
-            nades: nextNades,
             killfeed: r.killfeed,
             viewers: r.clients.size,
           };
