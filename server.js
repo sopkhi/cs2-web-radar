@@ -44,29 +44,53 @@ let latest = {
   yaw: 0,
   players: [],
   bomb: null,
+  bomb_dropped: null,
   bomb_left: null,
   bomb_defusing: false,
   bomb_planted_at: 0,
+  score_ct: null,
+  score_t: null,
+  round_num: null,
+  round_left: null,
+  freezetime: false,
   nades: [],
 };
+
 let lastUpdateAt = 0;
 let packetCount = 0;
 const clients = new Set();
 
-function makeEnvelope() {
-  return JSON.stringify({
+let cachedTickJson = "";
+let cachedFullJson = "";
+let cachedSseFrame = "";
+let renderedHtmlCache = "";
+
+function rebuildPayloadCache() {
+  cachedTickJson = JSON.stringify({
+    state: latest,
+    updatedAt: lastUpdateAt,
+    packets: packetCount,
+  });
+  cachedFullJson = JSON.stringify({
     state: latest,
     updatedAt: lastUpdateAt,
     packets: packetCount,
     mapBounds: MAP_BOUNDS,
   });
+  cachedSseFrame = "data: " + cachedTickJson + "\n\n";
 }
 
+rebuildPayloadCache();
+
 function broadcast() {
-  const payload = "data: " + makeEnvelope() + "\n\n";
+  if (!clients.size) return;
   for (const res of clients) {
+    if (res.destroyed || res.writableEnded) {
+      clients.delete(res);
+      continue;
+    }
     try {
-      res.write(payload);
+      res.write(cachedSseFrame);
     } catch (_) {
       clients.delete(res);
     }
@@ -74,7 +98,12 @@ function broadcast() {
 }
 
 setInterval(() => {
+  if (!clients.size) return;
   for (const res of clients) {
+    if (res.destroyed || res.writableEnded) {
+      clients.delete(res);
+      continue;
+    }
     try {
       res.write(": ping\n\n");
     } catch (_) {
@@ -83,13 +112,32 @@ setInterval(() => {
   }
 }, 15000);
 
+function pickNumber() {
+  for (let i = 0; i < arguments.length; i++) {
+    const v = arguments[i];
+    if (typeof v === "number" && Number.isFinite(v)) return v;
+  }
+  return null;
+}
+
+function pickPos() {
+  for (let i = 0; i < arguments.length; i++) {
+    const v = arguments[i];
+    if (Array.isArray(v) && v.length >= 2) return v;
+    if (v && typeof v === "object" && typeof v.x === "number" && typeof v.y === "number") {
+      return [v.x, v.y, typeof v.z === "number" ? v.z : 0];
+    }
+  }
+  return null;
+}
+
 function fetchBinary(url, redirectsLeft) {
   return new Promise((resolve) => {
     const mod = url.startsWith("https://") ? https : http;
     const req = mod.get(
       url,
       {
-        headers: { "User-Agent": "cs2-web-radar/3.0" },
+        headers: { "User-Agent": "cs2-web-radar/4.0" },
         timeout: 7000,
       },
       (res) => {
@@ -303,7 +351,7 @@ const HTML_TEMPLATE = `<!doctype html>
       width: 100%;
       max-width: 1280px;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 390px;
+      grid-template-columns: minmax(0, 1fr) 395px;
       gap: 12px;
       align-items: start;
     }
@@ -350,26 +398,79 @@ const HTML_TEMPLATE = `<!doctype html>
       flex-direction: column;
       gap: 10px;
     }
-    .scorecard {
-      background: rgba(13, 18, 29, 0.94);
+    .match-box {
+      background: rgba(13, 18, 29, 0.96);
       border: 1px solid #24324e;
       border-radius: 12px;
       padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .match-top {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
       gap: 8px;
+    }
+    .m-score {
+      font-size: 26px;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+    .m-score.ct { color: #5eb8ff; text-align: left; }
+    .m-score.t { color: #f5b947; text-align: right; }
+    .m-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .m-clock {
+      font-size: 17px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 7px;
+      background: #141d30;
+      border: 1px solid #2a3a5c;
+      color: #f0f6ff;
+      font-variant-numeric: tabular-nums;
+    }
+    .m-clock.freeze {
+      color: #6be7ff;
+      border-color: rgba(107, 231, 255, 0.55);
+      background: rgba(72, 229, 255, 0.12);
+    }
+    .m-clock.low {
+      color: #ff647c;
+      border-color: rgba(255, 100, 124, 0.55);
+    }
+    .m-round {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #7d93ba;
+    }
+    .scorecard {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #1e2a42;
     }
     .sc-side { display: flex; flex-direction: column; gap: 2px; }
     .sc-side.right { align-items: flex-end; text-align: right; }
     .sc-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
     .sc-label.ct { color: #5eb8ff; }
     .sc-label.t { color: #f5b947; }
-    .sc-num { font-size: 22px; font-weight: 800; line-height: 1.05; }
+    .sc-num { font-size: 16px; font-weight: 800; line-height: 1.1; }
     .sc-ct { color: #5eb8ff; }
     .sc-t { color: #f5b947; }
     .sc-bank { font-size: 11px; font-weight: 700; color: #67f2b0; }
-    .sc-vs { font-size: 11px; font-weight: 800; color: #617496; letter-spacing: 0.1em; text-align: center; }
+    .sc-vs { font-size: 10px; font-weight: 800; color: #617496; letter-spacing: 0.1em; text-align: center; }
     .team-box {
       background: rgba(13, 18, 29, 0.94);
       border: 1px solid #24324e;
@@ -476,6 +577,10 @@ const HTML_TEMPLATE = `<!doctype html>
     }
     .gtag.kit { color: #48e5ff; background: rgba(72, 229, 255, 0.14); }
     .gtag.c4 { color: #ffca57; background: rgba(255, 202, 87, 0.18); }
+    .gtag.scope { color: #ff7891; background: rgba(255, 87, 115, 0.18); }
+    .gtag.reload { color: #ffca57; background: rgba(255, 184, 56, 0.18); }
+    .gtag.flash { color: #ffffff; background: rgba(255, 255, 255, 0.22); }
+    .gtag.duck { color: #9cd4ff; background: rgba(94, 184, 255, 0.15); }
     .hpnum { font-weight: 700; font-size: 11px; color: #dce7fa; white-space: nowrap; }
     .hpbar { width: 100%; height: 4px; background: #1b2438; border-radius: 999px; overflow: hidden; }
     .hpfill { height: 100%; border-radius: 999px; transition: width 0.14s linear; }
@@ -547,17 +652,27 @@ const HTML_TEMPLATE = `<!doctype html>
     </div>
 
     <div class="sidebar">
-      <div class="scorecard">
-        <div class="sc-side">
-          <span class="sc-label ct" id="leftTitle">СПЕЦНАЗ (CT)</span>
-          <span class="sc-num sc-ct" id="ctAlive">0</span>
-          <span class="sc-bank" id="ctBank">$0</span>
+      <div class="match-box">
+        <div class="match-top">
+          <div class="m-score ct" id="scoreCt">-</div>
+          <div class="m-center">
+            <div class="m-clock" id="roundClock">--:--</div>
+            <div class="m-round" id="roundLabel">РАУНД -</div>
+          </div>
+          <div class="m-score t" id="scoreT">-</div>
         </div>
-        <span class="sc-vs">ALIVE</span>
-        <div class="sc-side right">
-          <span class="sc-label t" id="rightTitle">ТЕРРОРИСТЫ (T)</span>
-          <span class="sc-num sc-t" id="tAlive">0</span>
-          <span class="sc-bank" id="tBank">$0</span>
+        <div class="scorecard">
+          <div class="sc-side">
+            <span class="sc-label ct" id="leftTitle">СПЕЦНАЗ (CT)</span>
+            <span class="sc-num sc-ct" id="ctAlive">0 живых</span>
+            <span class="sc-bank" id="ctBank">$0</span>
+          </div>
+          <span class="sc-vs">VS</span>
+          <div class="sc-side right">
+            <span class="sc-label t" id="rightTitle">ТЕРРОРИСТЫ (T)</span>
+            <span class="sc-num sc-t" id="tAlive">0 живых</span>
+            <span class="sc-bank" id="tBank">$0</span>
+          </div>
         </div>
       </div>
 
@@ -585,7 +700,7 @@ const HTML_TEMPLATE = `<!doctype html>
 
   <script>
     const canvas = document.getElementById("radar");
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: false });
     const mapEl = document.getElementById("map");
     const profileEl = document.getElementById("mapProfile");
     const labelModeEl = document.getElementById("labelMode");
@@ -611,6 +726,10 @@ const HTML_TEMPLATE = `<!doctype html>
     const ageEl = document.getElementById("age");
     const connEl = document.getElementById("conn");
     const zoomHintEl = document.getElementById("zoomHint");
+    const scoreCtEl = document.getElementById("scoreCt");
+    const scoreTEl = document.getElementById("scoreT");
+    const roundClockEl = document.getElementById("roundClock");
+    const roundLabelEl = document.getElementById("roundLabel");
     const ctAliveEl = document.getElementById("ctAlive");
     const tAliveEl = document.getElementById("tAlive");
     const ctBankEl = document.getElementById("ctBank");
@@ -629,8 +748,27 @@ const HTML_TEMPLATE = `<!doctype html>
     const c4TimeEl = document.getElementById("c4Time");
 
     let mapBounds = __MAP_BOUNDS_JSON__;
-    let current = { map: "-", local_team: 0, players: [], bomb: null, bomb_left: null, bomb_defusing: false, bomb_planted_at: 0, nades: [], local_p: null, yaw: 0 };
+    let current = {
+      map: "-",
+      local_team: 0,
+      players: [],
+      bomb: null,
+      bomb_dropped: null,
+      bomb_left: null,
+      bomb_defusing: false,
+      bomb_planted_at: 0,
+      score_ct: null,
+      score_t: null,
+      round_num: null,
+      round_left: null,
+      freezetime: false,
+      nades: [],
+      local_p: null,
+      yaw: 0,
+    };
+
     let lastTs = 0;
+    let lastFrameMs = 0;
     let manualFlipY = null;
     let showCones = true;
     let showTrails = true;
@@ -641,6 +779,10 @@ const HTML_TEMPLATE = `<!doctype html>
     let floorMode = "auto";
     let sseConnected = false;
     let pinnedKey = null;
+    let prevRoundNum = null;
+    let prevFreezetime = false;
+    let lastCtHtml = "";
+    let lastTHtml = "";
 
     let camZoom = 1;
     let camPanX = 0;
@@ -651,10 +793,18 @@ const HTML_TEMPLATE = `<!doctype html>
 
     const smoothPlayers = new Map();
     const trails = new Map();
+    const nadeTrails = new Map();
     const deathMarks = new Map();
     const prevAlive = new Map();
     const loadedImages = new Map();
     const slotMap = new Map();
+
+    const LOGICAL_SIZE = 840;
+    const bgCanvas = document.createElement("canvas");
+    bgCanvas.width = LOGICAL_SIZE;
+    bgCanvas.height = LOGICAL_SIZE;
+    const bgCtx = bgCanvas.getContext("2d", { alpha: false });
+    let bgCacheSig = "";
 
     const WEAPON_PRICE = {
       "AWP": 4750, "AK-47": 2700, "M4A4": 3100, "M4A1-S": 2900, "SG 553": 3000,
@@ -671,7 +821,16 @@ const HTML_TEMPLATE = `<!doctype html>
     const SMGS = new Set(["MP9", "MAC-10", "UMP-45", "P90", "MP7", "MP5-SD", "Bizon", "XM1014", "MAG-7", "Nova", "Sawed-Off"]);
     const SNIPERS = new Set(["AWP", "SSG 08", "SCAR-20", "G3SG1"]);
 
-    const LOGICAL_SIZE = 840;
+    const NADE_STYLE = {
+      he:         { fill: "#ff5c5c", stroke: "#ffd0d0", tag: "HE" },
+      flash:      { fill: "#f2f7ff", stroke: "#7dd3fc", tag: "FL" },
+      smoke:      { fill: "#b8cae3", stroke: "#e2eeff", tag: "SM" },
+      molotov:    { fill: "#ff8c38", stroke: "#ffe08a", tag: "ML" },
+      inc:        { fill: "#ff8c38", stroke: "#ffe08a", tag: "IN" },
+      incendiary: { fill: "#ff8c38", stroke: "#ffe08a", tag: "IN" },
+      decoy:      { fill: "#9ca3af", stroke: "#e5e7eb", tag: "DC" },
+    };
+
     function setupHiDpi() {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(LOGICAL_SIZE * dpr);
@@ -680,6 +839,30 @@ const HTML_TEMPLATE = `<!doctype html>
     }
     setupHiDpi();
     window.addEventListener("resize", setupHiDpi);
+
+    function rebuildBgLayer(mapImg, pad) {
+      const sig = (showMapBg && mapImg ? mapImg.src : "none") + "|" + pad + "|" + brightSlider.value + "|" + contrastSlider.value;
+      if (sig === bgCacheSig) return;
+      bgCacheSig = sig;
+
+      bgCtx.fillStyle = "#090d16";
+      bgCtx.fillRect(0, 0, LOGICAL_SIZE, LOGICAL_SIZE);
+
+      if (showMapBg && mapImg) {
+        bgCtx.save();
+        bgCtx.filter = "brightness(" + brightSlider.value + "%) contrast(" + contrastSlider.value + "%) saturate(1.1)";
+        bgCtx.drawImage(mapImg, pad, pad, LOGICAL_SIZE - pad * 2, LOGICAL_SIZE - pad * 2);
+        bgCtx.restore();
+      }
+
+      bgCtx.strokeStyle = (showMapBg && mapImg) ? "rgba(255, 255, 255, 0.045)" : "#151f33";
+      bgCtx.lineWidth = 1;
+      for (let i = 0; i <= 8; i++) {
+        const g = (LOGICAL_SIZE / 8) * i;
+        bgCtx.beginPath(); bgCtx.moveTo(g, 0); bgCtx.lineTo(g, LOGICAL_SIZE); bgCtx.stroke();
+        bgCtx.beginPath(); bgCtx.moveTo(0, g); bgCtx.lineTo(LOGICAL_SIZE, g); bgCtx.stroke();
+      }
+    }
 
     function loadTune() {
       try {
@@ -694,6 +877,7 @@ const HTML_TEMPLATE = `<!doctype html>
       } catch (_) {}
     }
     function saveTune() {
+      bgCacheSig = "";
       try {
         localStorage.setItem("cs2_radar_tune_v1", JSON.stringify({
           bright: Number(brightSlider.value),
@@ -730,6 +914,8 @@ const HTML_TEMPLATE = `<!doctype html>
       ctColorsMode = !ctColorsMode;
       colorBtn.textContent = ctColorsMode ? "Цвета: CT/T" : "Цвета: Враги";
       colorBtn.classList.toggle("active", ctColorsMode);
+      lastCtHtml = "";
+      lastTHtml = "";
       updateSidebar();
     });
 
@@ -737,6 +923,7 @@ const HTML_TEMPLATE = `<!doctype html>
       if (floorMode === "auto") floorMode = "upper";
       else if (floorMode === "upper") floorMode = "lower";
       else floorMode = "auto";
+      bgCacheSig = "";
       floorBtn.textContent = floorMode === "auto" ? "Этаж: Авто" : (floorMode === "lower" ? "Этаж: Низ" : "Этаж: Верх");
     });
 
@@ -756,7 +943,7 @@ const HTML_TEMPLATE = `<!doctype html>
     trailBtn.addEventListener("click", () => {
       showTrails = !showTrails;
       trailBtn.classList.toggle("active", showTrails);
-      if (!showTrails) trails.clear();
+      if (!showTrails) { trails.clear(); nadeTrails.clear(); }
     });
 
     coneBtn.addEventListener("click", () => {
@@ -766,6 +953,7 @@ const HTML_TEMPLATE = `<!doctype html>
 
     bgBtn.addEventListener("click", () => {
       showMapBg = !showMapBg;
+      bgCacheSig = "";
       bgBtn.classList.toggle("active", showMapBg);
     });
 
@@ -791,6 +979,7 @@ const HTML_TEMPLATE = `<!doctype html>
         const img = new Image();
         img.onload = () => {
           loadedImages.set(imgKey, { status: "ok", img });
+          bgCacheSig = "";
           updateImgBadge(imgKey);
         };
         img.src = dataUrl;
@@ -801,6 +990,7 @@ const HTML_TEMPLATE = `<!doctype html>
 
     profileEl.addEventListener("change", () => {
       manualFlipY = null;
+      bgCacheSig = "";
       flipBtn.classList.toggle("active", getActiveFlipY());
       const mk = getActiveMapKey();
       ensureMapImage(mk, isLowerActive(mk));
@@ -838,6 +1028,8 @@ const HTML_TEMPLATE = `<!doctype html>
       followLocal = false;
       pinnedKey = null;
       followBtn.classList.remove("active");
+      lastCtHtml = "";
+      lastTHtml = "";
       updateSidebar();
       updateHint();
     });
@@ -932,6 +1124,7 @@ const HTML_TEMPLATE = `<!doctype html>
       img.onload = () => {
         entry.status = "ok";
         entry.img = img;
+        bgCacheSig = "";
         const curKey = getActiveMapKey();
         updateImgBadge(isLowerActive(curKey) ? (curKey + "_lower") : curKey);
       };
@@ -964,6 +1157,7 @@ const HTML_TEMPLATE = `<!doctype html>
         if (p.alive !== false && Array.isArray(p.pos) && p.pos.length >= 2) pts.push([p.pos[0], p.pos[1]]);
       }
       if (Array.isArray(data.bomb) && data.bomb.length >= 2) pts.push([data.bomb[0], data.bomb[1]]);
+      if (Array.isArray(data.bomb_dropped) && data.bomb_dropped.length >= 2) pts.push([data.bomb_dropped[0], data.bomb_dropped[1]]);
       if (!pts.length) return { minX: -2500, maxX: 2500, minY: -2500, maxY: 2500 };
 
       let minX = pts[0][0], maxX = pts[0][0], minY = pts[0][1], maxY = pts[0][1];
@@ -1098,11 +1292,8 @@ const HTML_TEMPLATE = `<!doctype html>
       return { ct, t, hasTeamNums };
     }
 
-    function renderTeamCards(list, targetEl, localZ) {
-      if (!list.length) {
-        targetEl.innerHTML = '<div class="empty">Нет игроков</div>';
-        return;
-      }
+    function buildTeamHtml(list, localZ) {
+      if (!list.length) return '<div class="empty">Нет игроков</div>';
       const sorted = list.slice().sort((a, b) => {
         const da = a.alive === false ? 1 : 0;
         const db = b.alive === false ? 1 : 0;
@@ -1152,6 +1343,10 @@ const HTML_TEMPLATE = `<!doctype html>
         }
         if (alive && p.kit) badges += '<span class="gtag kit">KIT</span>';
         if (alive && p.c4) badges += '<span class="gtag c4">C4</span>';
+        if (alive && p.scoped) badges += '<span class="gtag scope">ZOOM</span>';
+        if (alive && p.reloading) badges += '<span class="gtag reload">RLD</span>';
+        if (alive && p.flashed) badges += '<span class="gtag flash">FLASH</span>';
+        if (alive && (p.ducking || p.crouching)) badges += '<span class="gtag duck">DUCK</span>';
         if (!alive) badges += '<span class="gtag">DEAD</span>';
 
         const pinCls = (pinnedKey && pinnedKey === p._key) ? " pinned" : "";
@@ -1172,7 +1367,7 @@ const HTML_TEMPLATE = `<!doctype html>
             '<div class="hpbar"><div class="hpfill" style="width:' + hp + '%;background:' + col.fill + '"></div></div>' +
           '</div>';
       }
-      targetEl.innerHTML = html;
+      return html;
     }
 
     function onCardClick(ev) {
@@ -1180,6 +1375,8 @@ const HTML_TEMPLATE = `<!doctype html>
       if (!card) return;
       const key = card.getAttribute("data-key");
       pinnedKey = (pinnedKey === key) ? null : key;
+      lastCtHtml = "";
+      lastTHtml = "";
       updateSidebar();
     }
     ctListEl.addEventListener("click", onCardClick);
@@ -1193,6 +1390,49 @@ const HTML_TEMPLATE = `<!doctype html>
       }
       const eqSum = teamList.reduce((acc, p) => acc + calcEquipValue(p), 0);
       return eqSum > 0 ? ("~$" + eqSum.toLocaleString("en-US") + " экв.") : "$—";
+    }
+
+    function formatClock(sec) {
+      if (typeof sec !== "number" || sec < 0) return "--:--";
+      const s = Math.ceil(sec);
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return String(m) + ":" + (r < 10 ? "0" : "") + String(r);
+    }
+
+    function updateMatchHeader() {
+      const sCt = current.score_ct;
+      const sT = current.score_t;
+      scoreCtEl.textContent = (typeof sCt === "number") ? String(sCt) : "-";
+      scoreTEl.textContent = (typeof sT === "number") ? String(sT) : "-";
+
+      const rNum = typeof current.round_num === "number"
+        ? current.round_num
+        : ((typeof sCt === "number" && typeof sT === "number") ? (sCt + sT + 1) : null);
+
+      if (current.freezetime) {
+        roundLabelEl.textContent = rNum ? ("РАУНД " + rNum + " · ЗАКУП") : "ЗАКУП";
+      } else {
+        roundLabelEl.textContent = rNum ? ("РАУНД " + rNum) : "МАТЧ";
+      }
+
+      if (Array.isArray(current.bomb) && current.bomb.length >= 2) {
+        roundClockEl.textContent = "C4";
+        roundClockEl.className = "m-clock low";
+        return;
+      }
+
+      if (typeof current.round_left === "number" && current.round_left >= 0) {
+        const elapsed = lastTs ? (Date.now() - lastTs) / 1000 : 0;
+        const left = Math.max(0, current.round_left - elapsed);
+        roundClockEl.textContent = formatClock(left);
+        if (current.freezetime) roundClockEl.className = "m-clock freeze";
+        else if (left <= 10) roundClockEl.className = "m-clock low";
+        else roundClockEl.className = "m-clock";
+      } else {
+        roundClockEl.textContent = "--:--";
+        roundClockEl.className = current.freezetime ? "m-clock freeze" : "m-clock";
+      }
     }
 
     function updateSidebar() {
@@ -1211,16 +1451,49 @@ const HTML_TEMPLATE = `<!doctype html>
         tHeadEl.textContent = "ПРОТИВНИКИ";
       }
 
-      ctAliveEl.textContent = String(ct.filter((p) => p.alive !== false).length);
-      tAliveEl.textContent = String(t.filter((p) => p.alive !== false).length);
+      ctAliveEl.textContent = String(ct.filter((p) => p.alive !== false).length) + " живых";
+      tAliveEl.textContent = String(t.filter((p) => p.alive !== false).length) + " живых";
       ctBankEl.textContent = formatTeamBank(ct);
       tBankEl.textContent = formatTeamBank(t);
       ctBuyEl.textContent = estimateBuy(ct);
       tBuyEl.textContent = estimateBuy(t);
 
       const localZ = Array.isArray(current.local_p) && current.local_p.length >= 3 ? current.local_p[2] : null;
-      renderTeamCards(ct, ctListEl, localZ);
-      renderTeamCards(t, tListEl, localZ);
+      const nextCtHtml = buildTeamHtml(ct, localZ);
+      const nextTHtml = buildTeamHtml(t, localZ);
+      if (nextCtHtml !== lastCtHtml) {
+        lastCtHtml = nextCtHtml;
+        ctListEl.innerHTML = nextCtHtml;
+      }
+      if (nextTHtml !== lastTHtml) {
+        lastTHtml = nextTHtml;
+        tListEl.innerHTML = nextTHtml;
+      }
+    }
+
+    function updateNadeTrails(nades) {
+      const now = Date.now();
+      const activeIds = new Set();
+      for (let i = 0; i < nades.length; i++) {
+        const nd = nades[i];
+        if (!Array.isArray(nd.pos) || nd.pos.length < 2) continue;
+        const isFlying = Boolean(nd.flying) || (nd.type !== "smoke" && nd.type !== "fire");
+        if (!isFlying) continue;
+        const nid = nd.id !== undefined ? String(nd.id) : (String(nd.type || "g") + ":" + i);
+        activeIds.add(nid);
+        let tr = nadeTrails.get(nid);
+        if (!tr) { tr = { type: String(nd.type || "he").toLowerCase(), pts: [] }; nadeTrails.set(nid, tr); }
+        tr.type = String(nd.type || "he").toLowerCase();
+        const last = tr.pts[tr.pts.length - 1];
+        if (!last || Math.hypot(nd.pos[0] - last[0], nd.pos[1] - last[1]) > 14) {
+          tr.pts.push([nd.pos[0], nd.pos[1], now]);
+          if (tr.pts.length > 26) tr.pts.shift();
+        }
+      }
+      for (const [k, tr] of nadeTrails.entries()) {
+        while (tr.pts.length && now - tr.pts[0][2] > 2600) tr.pts.shift();
+        if (!tr.pts.length && !activeIds.has(k)) nadeTrails.delete(k);
+      }
     }
 
     function applyIncoming(msg) {
@@ -1229,10 +1502,21 @@ const HTML_TEMPLATE = `<!doctype html>
       if (msg.state) {
         const prevMap = current.map;
         current = msg.state;
-        if (prevMap && current.map && prevMap !== current.map) {
+
+        const rNum = current.round_num;
+        const newRound = (typeof rNum === "number" && prevRoundNum !== null && rNum !== prevRoundNum)
+          || (Boolean(current.freezetime) && !prevFreezetime);
+        prevRoundNum = typeof rNum === "number" ? rNum : prevRoundNum;
+        prevFreezetime = Boolean(current.freezetime);
+
+        if ((prevMap && current.map && prevMap !== current.map) || newRound) {
           deathMarks.clear();
           trails.clear();
-          smoothPlayers.clear();
+          nadeTrails.clear();
+          if (prevMap !== current.map) {
+            smoothPlayers.clear();
+            bgCacheSig = "";
+          }
         }
 
         const players = current.players || [];
@@ -1302,6 +1586,7 @@ const HTML_TEMPLATE = `<!doctype html>
         if (respawnCount >= 3) {
           deathMarks.clear();
           trails.clear();
+          nadeTrails.clear();
         }
 
         for (const k of smoothPlayers.keys()) {
@@ -1311,10 +1596,13 @@ const HTML_TEMPLATE = `<!doctype html>
           }
         }
 
+        updateNadeTrails(current.nades || []);
+
         const mk = getActiveMapKey();
         const bObj = mk ? mapBounds[mk] : null;
         floorBtn.style.display = (bObj && typeof bObj.lowerZ === "number") ? "inline-block" : "none";
         ensureMapImage(mk, isLowerActive(mk));
+        updateMatchHeader();
         updateSidebar();
       }
       if (msg.updatedAt) lastTs = msg.updatedAt;
@@ -1349,8 +1637,18 @@ const HTML_TEMPLATE = `<!doctype html>
     }
 
     function renderFrame(nowMs) {
+      requestAnimationFrame(renderFrame);
+      if (document.hidden) {
+        lastFrameMs = nowMs;
+        return;
+      }
+
+      const dt = lastFrameMs ? Math.min(0.1, (nowMs - lastFrameMs) / 1000) : 0.016;
+      lastFrameMs = nowMs;
+      const smoothFactor = 1 - Math.exp(-15 * dt);
+
       updateBombBanner();
-      ctx.clearRect(0, 0, LOGICAL_SIZE, LOGICAL_SIZE);
+      updateMatchHeader();
 
       const gameMap = normalizeMapName(current.map);
       const mapKey = getActiveMapKey();
@@ -1363,14 +1661,19 @@ const HTML_TEMPLATE = `<!doctype html>
       const pad = mapKey ? 0 : 34;
       const b = computeSquareBounds(current);
 
+      rebuildBgLayer(mapImg, pad);
+
       let selfSp = null;
       for (const sp of smoothPlayers.values()) {
-        sp.x += (sp.tx - sp.x) * 0.24;
-        sp.y += (sp.ty - sp.y) * 0.24;
-        sp.z += (sp.tz - sp.z) * 0.24;
-        sp.yaw = lerpAngle(sp.yaw, sp.tyaw, 0.24);
+        sp.x += (sp.tx - sp.x) * smoothFactor;
+        sp.y += (sp.ty - sp.y) * smoothFactor;
+        sp.z += (sp.tz - sp.z) * smoothFactor;
+        sp.yaw = lerpAngle(sp.yaw, sp.tyaw, smoothFactor);
         if (sp.meta && sp.meta.self) selfSp = sp;
       }
+
+      ctx.fillStyle = "#090d16";
+      ctx.fillRect(0, 0, LOGICAL_SIZE, LOGICAL_SIZE);
 
       let camRot = 0;
       ctx.save();
@@ -1388,20 +1691,7 @@ const HTML_TEMPLATE = `<!doctype html>
         ctx.translate(-LOGICAL_SIZE / 2, -LOGICAL_SIZE / 2);
       }
 
-      if (showMapBg && mapImg) {
-        ctx.save();
-        ctx.filter = "brightness(" + brightSlider.value + "%) contrast(" + contrastSlider.value + "%) saturate(1.1)";
-        ctx.drawImage(mapImg, pad, pad, LOGICAL_SIZE - pad * 2, LOGICAL_SIZE - pad * 2);
-        ctx.restore();
-      }
-
-      ctx.strokeStyle = (showMapBg && mapImg) ? "rgba(255, 255, 255, 0.045)" : "#151f33";
-      ctx.lineWidth = 1 / camZoom;
-      for (let i = 0; i <= 8; i++) {
-        const g = (LOGICAL_SIZE / 8) * i;
-        ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, LOGICAL_SIZE); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(LOGICAL_SIZE, g); ctx.stroke();
-      }
+      ctx.drawImage(bgCanvas, 0, 0);
 
       const invZ = (1 / Math.sqrt(camZoom)) * (Number(sizeSlider.value) / 100);
       const bObj = getActiveBoundsObj();
@@ -1429,32 +1719,75 @@ const HTML_TEMPLATE = `<!doctype html>
         }
       }
 
+      if (showTrails && nadeTrails.size) {
+        const now = Date.now();
+        for (const tr of nadeTrails.values()) {
+          if (tr.pts.length < 2) continue;
+          const st = NADE_STYLE[tr.type] || NADE_STYLE.he;
+          ctx.save();
+          ctx.setLineDash([4 * invZ, 4 * invZ]);
+          ctx.strokeStyle = st.stroke;
+          ctx.lineWidth = 1.8 / camZoom;
+          ctx.globalAlpha = 0.72;
+          ctx.beginPath();
+          for (let i = 0; i < tr.pts.length; i++) {
+            if (now - tr.pts[i][2] > 2600) continue;
+            const [gx, gy] = toCanvas(tr.pts[i][0], tr.pts[i][1], b, flipY, pad);
+            if (i === 0) ctx.moveTo(gx, gy);
+            else ctx.lineTo(gx, gy);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
       const nades = current.nades || [];
       for (const nd of nades) {
         if (!Array.isArray(nd.pos) || nd.pos.length < 2) continue;
         const [nx, ny] = toCanvas(nd.pos[0], nd.pos[1], b, flipY, pad);
-        if (nd.type === "smoke") {
+        const nt = String(nd.type || "").toLowerCase();
+        const isFlying = Boolean(nd.flying) || (nt !== "smoke" && nt !== "fire");
+
+        if (!isFlying && nt === "smoke") {
           const grad = ctx.createRadialGradient(nx, ny, 3, nx, ny, 24);
-          grad.addColorStop(0, "rgba(210, 224, 245, 0.45)");
+          grad.addColorStop(0, "rgba(210, 224, 245, 0.46)");
           grad.addColorStop(1, "rgba(160, 180, 210, 0.16)");
           ctx.fillStyle = grad;
-          ctx.strokeStyle = "rgba(220, 234, 255, 0.72)";
+          ctx.strokeStyle = "rgba(220, 234, 255, 0.75)";
           ctx.lineWidth = 1.5 / camZoom;
           ctx.beginPath();
           ctx.arc(nx, ny, 24, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-        } else if (nd.type === "fire") {
+        } else if (!isFlying && nt === "fire") {
           const grad = ctx.createRadialGradient(nx, ny, 2, nx, ny, 21);
-          grad.addColorStop(0, "rgba(255, 145, 42, 0.52)");
+          grad.addColorStop(0, "rgba(255, 145, 42, 0.54)");
           grad.addColorStop(1, "rgba(255, 62, 24, 0.18)");
           ctx.fillStyle = grad;
-          ctx.strokeStyle = "rgba(255, 174, 62, 0.85)";
+          ctx.strokeStyle = "rgba(255, 174, 62, 0.88)";
           ctx.lineWidth = 1.5 / camZoom;
           ctx.beginPath();
           ctx.arc(nx, ny, 21, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
+        } else {
+          const st = NADE_STYLE[nt] || NADE_STYLE.he;
+          ctx.fillStyle = st.fill;
+          ctx.strokeStyle = "#080c14";
+          ctx.lineWidth = 1.5 * invZ;
+          ctx.beginPath();
+          ctx.arc(nx, ny, 5 * invZ, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.save();
+          ctx.translate(nx, ny);
+          if (camRot !== 0) ctx.rotate(-camRot);
+          ctx.fillStyle = st.stroke;
+          ctx.font = "800 " + (9 * invZ).toFixed(1) + "px Inter, system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(st.tag, 0, -8 * invZ);
+          ctx.restore();
         }
       }
 
@@ -1505,7 +1838,8 @@ const HTML_TEMPLATE = `<!doctype html>
         const weapons = getPlayerWeapons(p);
         const primaryW = weapons[0] || String(p.weapon || "");
         const isSniper = SNIPERS.has(primaryW) || SNIPERS.has(String(p.weapon || ""));
-        const r = (p.self ? 10.5 : 9.5) * invZ;
+        const isDuck = Boolean(p.ducking || p.crouching);
+        const r = (p.self ? 10.5 : (isDuck ? 8.2 : 9.5)) * invZ;
 
         if (pinnedKey && pinnedKey === p._key) {
           const pingR = r + (6 + ((nowMs / 18) % 18)) * invZ;
@@ -1516,7 +1850,17 @@ const HTML_TEMPLATE = `<!doctype html>
           ctx.stroke();
         }
 
-        if (showCones) {
+        if (p.scoped) {
+          ctx.save();
+          ctx.strokeStyle = "rgba(255, 87, 115, 0.72)";
+          ctx.lineWidth = 1.6 * invZ;
+          ctx.setLineDash([5 * invZ, 4 * invZ]);
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + Math.cos(rad) * 145 * invZ, cy + Math.sin(rad) * 145 * invZ);
+          ctx.stroke();
+          ctx.restore();
+        } else if (showCones) {
           ctx.fillStyle = "rgba(" + col.rgb + ", 0.17)";
           ctx.beginPath();
           ctx.moveTo(cx, cy);
@@ -1540,6 +1884,13 @@ const HTML_TEMPLATE = `<!doctype html>
           ctx.lineWidth = 2.6 * invZ;
           ctx.beginPath();
           ctx.arc(cx, cy, r + 4.5 * invZ, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (p.reloading) {
+          const rot = (nowMs / 240) % (Math.PI * 2);
+          ctx.strokeStyle = "#ffca57";
+          ctx.lineWidth = 2.4 * invZ;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r + 4 * invZ, rot, rot + Math.PI * 1.25);
           ctx.stroke();
         } else if (isSniper) {
           ctx.strokeStyle = "#ffd36b";
@@ -1600,7 +1951,9 @@ const HTML_TEMPLATE = `<!doctype html>
         let tagText = "";
         if (mode === "name") tagText = String(p.name || "Player") + " [" + String(p.hp ?? 0) + "]";
         else if (mode === "weapon" && primaryW) tagText = primaryW;
-        else if (mode === "hltv" && isSniper) tagText = primaryW;
+        else if (mode === "hltv" && (isSniper || p.scoped || p.reloading)) {
+          tagText = p.reloading ? "RLD" : (primaryW || "ZOOM");
+        }
 
         if (tagText) {
           const fs = 10.5 * invZ;
@@ -1612,10 +1965,34 @@ const HTML_TEMPLATE = `<!doctype html>
           const by = -r - 6 * invZ;
           ctx.fillStyle = "rgba(8, 12, 20, 0.86)";
           ctx.fillRect(-tw / 2 - 4 * invZ, by - bh + 3 * invZ, tw + 8 * invZ, bh);
-          ctx.fillStyle = isSniper && mode !== "name" ? "#ffd36b" : "#eaf2ff";
+          ctx.fillStyle = p.reloading ? "#ffca57" : (isSniper && mode !== "name" ? "#ffd36b" : "#eaf2ff");
           ctx.fillText(tagText, 0, by);
         }
 
+        ctx.restore();
+      }
+
+      if (Array.isArray(current.bomb_dropped) && current.bomb_dropped.length >= 2 && !(Array.isArray(current.bomb) && current.bomb.length >= 2)) {
+        const [dx, dy] = toCanvas(current.bomb_dropped[0], current.bomb_dropped[1], b, flipY, pad);
+        const s = 7 * invZ;
+        ctx.save();
+        ctx.translate(dx, dy);
+        ctx.fillStyle = "rgba(255, 196, 61, 0.22)";
+        ctx.strokeStyle = "#ffc43d";
+        ctx.lineWidth = 2 * invZ;
+        ctx.beginPath();
+        ctx.moveTo(0, -s);
+        ctx.lineTo(s, 0);
+        ctx.lineTo(0, s);
+        ctx.lineTo(-s, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        if (camRot !== 0) ctx.rotate(-camRot);
+        ctx.fillStyle = "#ffd66b";
+        ctx.font = "800 " + (9.5 * invZ).toFixed(1) + "px Inter, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("C4 DROP", 0, -10 * invZ);
         ctx.restore();
       }
 
@@ -1644,7 +2021,6 @@ const HTML_TEMPLATE = `<!doctype html>
       }
 
       ctx.restore();
-      requestAnimationFrame(renderFrame);
     }
 
     setInterval(() => {
@@ -1656,10 +2032,10 @@ const HTML_TEMPLATE = `<!doctype html>
       const diff = Date.now() - lastTs;
       ageEl.textContent = (diff / 1000).toFixed(1) + "с";
       ageEl.className = diff < 2500 ? "pill ok" : "pill warn";
-    }, 200);
+    }, 250);
 
     async function pollState() {
-      if (sseConnected) return;
+      if (sseConnected || document.hidden) return;
       try {
         const resp = await fetch("/state", { cache: "no-store" });
         if (resp.ok) {
@@ -1700,7 +2076,10 @@ const HTML_TEMPLATE = `<!doctype html>
 </html>`;
 
 function renderHtmlPage() {
-  return HTML_TEMPLATE.replace("__MAP_BOUNDS_JSON__", JSON.stringify(MAP_BOUNDS));
+  if (!renderedHtmlCache) {
+    renderedHtmlCache = HTML_TEMPLATE.replace("__MAP_BOUNDS_JSON__", JSON.stringify(MAP_BOUNDS));
+  }
+  return renderedHtmlCache;
 }
 
 function setCors(res) {
@@ -1740,7 +2119,7 @@ const server = http.createServer(async (req, res) => {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
     });
-    res.end(makeEnvelope());
+    res.end(cachedFullJson);
     return;
   }
 
@@ -1769,6 +2148,9 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "GET" && pathname === "/events") {
+    if (req.socket && typeof req.socket.setNoDelay === "function") {
+      req.socket.setNoDelay(true);
+    }
     res.writeHead(200, {
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-transform",
@@ -1777,7 +2159,7 @@ const server = http.createServer(async (req, res) => {
     });
     if (typeof res.flushHeaders === "function") res.flushHeaders();
     res.write(": connected\n\n");
-    res.write("data: " + makeEnvelope() + "\n\n");
+    res.write("data: " + cachedFullJson + "\n\n");
     clients.add(res);
     req.on("close", () => clients.delete(res));
     return;
@@ -1794,22 +2176,33 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    let raw = "";
+    const chunks = [];
+    let totalLen = 0;
     let tooLarge = false;
     req.on("data", (chunk) => {
-      raw += chunk;
-      if (raw.length > 256 * 1024) {
+      totalLen += chunk.length;
+      if (totalLen > 256 * 1024) {
         tooLarge = true;
         req.destroy();
+        return;
       }
+      chunks.push(chunk);
     });
     req.on("end", () => {
       if (tooLarge) return;
       try {
-        const parsed = JSON.parse(raw);
+        const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
         if (parsed && typeof parsed === "object") {
           const prevBomb = latest.bomb;
-          const nextBomb = Array.isArray(parsed.bomb) ? parsed.bomb : (parsed.bomb === null ? null : latest.bomb);
+          const nextBomb = parsed.bomb === null
+            ? null
+            : (pickPos(parsed.bomb) || latest.bomb);
+
+          const hasDroppedKey = ("bomb_dropped" in parsed) || ("dropped_bomb" in parsed) || ("c4_dropped" in parsed);
+          const nextDropped = hasDroppedKey
+            ? pickPos(parsed.bomb_dropped, parsed.dropped_bomb, parsed.c4_dropped)
+            : latest.bomb_dropped;
+
           let plantedAt = latest.bomb_planted_at || 0;
           if (nextBomb && !prevBomb) {
             plantedAt = Date.now();
@@ -1817,22 +2210,40 @@ const server = http.createServer(async (req, res) => {
             plantedAt = 0;
           }
 
+          const roundObj = (parsed.round && typeof parsed.round === "object") ? parsed.round : {};
+          const scoresObj = (parsed.scores && typeof parsed.scores === "object") ? parsed.scores : {};
+
+          const nextScoreCt = pickNumber(parsed.score_ct, scoresObj.ct, roundObj.score_ct, roundObj.ct);
+          const nextScoreT = pickNumber(parsed.score_t, scoresObj.t, roundObj.score_t, roundObj.t);
+          const nextRoundNum = pickNumber(parsed.round_num, parsed.round_number, typeof parsed.round === "number" ? parsed.round : null, roundObj.num, roundObj.number);
+          const nextRoundLeft = pickNumber(parsed.round_left, parsed.round_time, roundObj.left, roundObj.time_left, roundObj.time);
+          const nextFreeze = ("freezetime" in parsed)
+            ? Boolean(parsed.freezetime)
+            : (("freeze_time" in parsed) ? Boolean(parsed.freeze_time) : Boolean(roundObj.freezetime || roundObj.freeze_time));
+
           latest = {
             map: typeof parsed.map === "string" ? parsed.map : latest.map,
             time: typeof parsed.time === "number" ? parsed.time : latest.time,
             uid: parsed.uid ?? latest.uid,
             local_team: typeof parsed.local_team === "number" ? parsed.local_team : latest.local_team,
-            local_p: Array.isArray(parsed.local_p) ? parsed.local_p : latest.local_p,
+            local_p: pickPos(parsed.local_p) || latest.local_p,
             yaw: typeof parsed.yaw === "number" ? parsed.yaw : latest.yaw,
             players: Array.isArray(parsed.players) ? parsed.players : latest.players,
             bomb: nextBomb,
-            bomb_left: typeof parsed.bomb_left === "number" ? parsed.bomb_left : null,
-            bomb_defusing: Boolean(parsed.bomb_defusing),
+            bomb_dropped: nextDropped,
+            bomb_left: pickNumber(parsed.bomb_left, parsed.c4_left),
+            bomb_defusing: Boolean(parsed.bomb_defusing || parsed.c4_defusing),
             bomb_planted_at: plantedAt,
+            score_ct: nextScoreCt !== null ? nextScoreCt : latest.score_ct,
+            score_t: nextScoreT !== null ? nextScoreT : latest.score_t,
+            round_num: nextRoundNum !== null ? nextRoundNum : latest.round_num,
+            round_left: nextRoundLeft,
+            freezetime: nextFreeze,
             nades: Array.isArray(parsed.nades) ? parsed.nades : [],
           };
           lastUpdateAt = Date.now();
           packetCount += 1;
+          rebuildPayloadCache();
           broadcast();
         }
         res.writeHead(200, { "Content-Type": "application/json" });
