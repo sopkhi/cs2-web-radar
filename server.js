@@ -342,3 +342,6 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, () => {
   console.log("CS2 Web Radar server listening on port", PORT);
 });
+```[cite: 6]
+
+Если ты имел в виду именно `package.json`, напиши — скину и его тоже.
