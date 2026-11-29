@@ -3702,15 +3702,9 @@ const server = http.createServer(async (req, res) => {
             if (prevMap !== nextMap) r.prevPlayers.clear();
           }
 
-          const prevBomb = r.latest.bomb;
-          const nextBomb = parsed.bomb === null
-            ? null
-            : (pickPos(parsed.bomb) || r.latest.bomb);
-
-          const hasDroppedKey = ("bomb_dropped" in parsed) || ("dropped_bomb" in parsed) || ("c4_dropped" in parsed);
-          const nextDropped = hasDroppedKey
-            ? pickPos(parsed.bomb_dropped, parsed.dropped_bomb, parsed.c4_dropped)
-            : r.latest.bomb_dropped;
+         const prevBomb = r.latest.bomb;
+          const nextBomb = pickPos(parsed.bomb);
+          const nextDropped = pickPos(parsed.bomb_dropped, parsed.dropped_bomb, parsed.c4_dropped);
 
           let plantedAt = r.latest.bomb_planted_at || 0;
           if (nextBomb && !prevBomb) {
