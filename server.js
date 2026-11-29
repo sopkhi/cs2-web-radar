@@ -12,92 +12,92 @@ const MAP_BOUNDS = {
     minX: -3230, maxX: 1890, minY: -3407, maxY: 1713, flipY: false,
     sites: { A: [-520, -1950], B: [-2020, 320] },
     callouts: [
-      ["Т-спавн", 1220, -120], ["КТ-спавн", -1660, -1960], ["Мид", -480, -320],
-      ["Окно", -1070, -700], ["Коннектор", -640, -1080], ["Шорт", -1250, -250],
-      ["Яма", 120, -1720], ["Палас", 380, -2250], ["Джунгли", -1050, -1480],
-      ["Лестница", -780, -1460], ["Апарты", -1150, 740], ["Кухня", -1960, -760],
-      ["Андер", -780, 120],
+      ["Т-спавн", "T Spawn", 1220, -120], ["КТ-спавн", "CT Spawn", -1660, -1960], ["Мид", "Mid", -480, -320],
+      ["Окно", "Window", -1070, -700], ["Коннектор", "Connector", -640, -1080], ["Шорт", "Short", -1250, -250],
+      ["Яма", "Ramp", 120, -1720], ["Палас", "Palace", 380, -2250], ["Джунгли", "Jungle", -1050, -1480],
+      ["Лестница", "Stairs", -780, -1460], ["Апарты", "Apts", -1150, 740], ["Кухня", "Market", -1960, -760],
+      ["Андер", "Underpass", -780, 120],
     ],
   },
   de_dust2: {
     minX: -2476, maxX: 2030, minY: -1267, maxY: 3239, flipY: false,
     sites: { A: [1150, 2520], B: [-1580, 2550] },
     callouts: [
-      ["Т-спавн", -420, -760], ["КТ-спавн", 120, 2240], ["Мид", -380, 1180],
-      ["Лонг", 1180, 960], ["Яма", 1420, 420], ["Шорт", 340, 1520],
-      ["Тёмка", -1420, 1220], ["Нижняя", -780, 1340], ["Кар", 1580, 1860],
-      ["Гусь", 1160, 2980],
+      ["Т-спавн", "T Spawn", -420, -760], ["КТ-спавн", "CT Spawn", 120, 2240], ["Мид", "Mid", -380, 1180],
+      ["Лонг", "Long", 1180, 960], ["Яма", "Pit", 1420, 420], ["Шорт", "Short", 340, 1520],
+      ["Тёмка", "Upper Tuns", -1420, 1220], ["Нижняя", "Lower Tuns", -780, 1340], ["Кар", "Car", 1580, 1860],
+      ["Гусь", "Goose", 1160, 2980],
     ],
   },
   de_inferno: {
     minX: -2087, maxX: 2931, minY: -1148, maxY: 3870, flipY: false,
     sites: { A: [2040, 420], B: [480, 2680] },
     callouts: [
-      ["Т-спавн", -1480, 380], ["КТ-спавн", 2320, 2060], ["Банан", 420, 1680],
-      ["Мид", 760, 460], ["Апарты", 1480, -240], ["Пит", 2420, -80],
-      ["Библиотека", 2520, 1080], ["Бойлер", 1420, 460], ["Арка", 1840, 1360],
-      ["Ковры", 1040, 2980],
+      ["Т-спавн", "T Spawn", -1480, 380], ["КТ-спавн", "CT Spawn", 2320, 2060], ["Банан", "Banana", 420, 1680],
+      ["Мид", "Mid", 760, 460], ["Апарты", "Apts", 1480, -240], ["Пит", "Pit", 2420, -80],
+      ["Библиотека", "Library", 2520, 1080], ["Бойлер", "Boiler", 1420, 460], ["Арка", "Arch", 1840, 1360],
+      ["Ковры", "Coffins", 1040, 2980],
     ],
   },
   de_nuke: {
     minX: -3453, maxX: 3715, minY: -4281, maxY: 2887, flipY: false, lowerZ: -495,
     sites: { A: [640, -960], B: [640, -960] },
     callouts: [
-      ["Т-спавн", -1920, -1080], ["КТ-спавн", 2480, -480], ["Улица", 280, -2060],
-      ["Рампа", 860, 280], ["Хат", 220, -840], ["Скрипучка", 320, -1240],
-      ["Секрет", 1480, -2040], ["Вент", 780, -480],
+      ["Т-спавн", "T Spawn", -1920, -1080], ["КТ-спавн", "CT Spawn", 2480, -480], ["Улица", "Outside", 280, -2060],
+      ["Рампа", "Ramp", 860, 280], ["Хат", "Hut", 220, -840], ["Скрипучка", "Squeaky", 320, -1240],
+      ["Секрет", "Secret", 1480, -2040], ["Вент", "Vent", 780, -480],
     ],
   },
   de_overpass: {
     minX: -4831, maxX: 494, minY: -3544, maxY: 1781, flipY: false,
     sites: { A: [-2320, 740], B: [-1060, 120] },
     callouts: [
-      ["Т-спавн", -1420, -2880], ["КТ-спавн", -2320, 1180], ["Лонг", -3460, -460],
-      ["Туалеты", -2540, -320], ["Коннектор", -2120, -1180], ["Монстр", -680, -680],
-      ["Вода", -1240, -960], ["Шорт", -1380, -320], ["Хэвен", -1260, 560],
-      ["Банк", -2980, 960],
+      ["Т-спавн", "T Spawn", -1420, -2880], ["КТ-спавн", "CT Spawn", -2320, 1180], ["Лонг", "Long", -3460, -460],
+      ["Туалеты", "Toilets", -2540, -320], ["Коннектор", "Connector", -2120, -1180], ["Монстр", "Monster", -680, -680],
+      ["Вода", "Water", -1240, -960], ["Шорт", "Short", -1380, -320], ["Хэвен", "Heaven", -1260, 560],
+      ["Банк", "Bank", -2980, 960],
     ],
   },
   de_ancient: {
     minX: -2953, maxX: 2167, minY: -2956, maxY: 2164, flipY: false,
     sites: { A: [-1440, 800], B: [900, 620] },
     callouts: [
-      ["Т-спавн", -420, -2280], ["КТ-спавн", -220, 1740], ["Мид", -280, -320],
-      ["Пончик", -780, 180], ["Кейв", 380, 260], ["Храм", -1180, 1460],
-      ["Мейн", -1680, -180], ["Рампа", 1040, -380],
+      ["Т-спавн", "T Spawn", -420, -2280], ["КТ-спавн", "CT Spawn", -220, 1740], ["Мид", "Mid", -280, -320],
+      ["Пончик", "Donut", -780, 180], ["Кейв", "Cave", 380, 260], ["Храм", "Temple", -1180, 1460],
+      ["Мейн", "Main", -1680, -180], ["Рампа", "Ramp", 1040, -380],
     ],
   },
   de_anubis: {
     minX: -2796, maxX: 2549, minY: -2017, maxY: 3328, flipY: false,
     sites: { A: [1100, 1520], B: [-1460, 1020] },
     callouts: [
-      ["Т-спавн", -240, -1420], ["КТ-спавн", -260, 2380], ["Мид", -180, 720],
-      ["Вода", 420, 140], ["Коннектор", -780, 460], ["Мейн", 1220, 480],
-      ["Пэлас", -1680, 180], ["Темпл", -880, 1680],
+      ["Т-спавн", "T Spawn", -240, -1420], ["КТ-спавн", "CT Spawn", -260, 2380], ["Мид", "Mid", -180, 720],
+      ["Вода", "Canal", 420, 140], ["Коннектор", "Connector", -780, 460], ["Мейн", "Main", 1220, 480],
+      ["Пэлас", "Palace", -1680, 180], ["Темпл", "Temple", -880, 1680],
     ],
   },
   de_vertigo: {
     minX: -3168, maxX: 928, minY: -2334, maxY: 1762, flipY: false, lowerZ: 11700,
     sites: { A: [-1260, -960], B: [-2060, 360] },
     callouts: [
-      ["Т-спавн", -1320, -1420], ["КТ-спавн", -1120, 860], ["Рампа", -620, -1240],
-      ["Мид", -1240, -80], ["Шорт", -480, -540], ["Хэвен", -1040, -320],
+      ["Т-спавн", "T Spawn", -1320, -1420], ["КТ-спавн", "CT Spawn", -1120, 860], ["Рампа", "Ramp", -620, -1240],
+      ["Мид", "Mid", -1240, -80], ["Шорт", "Short", -480, -540], ["Хэвен", "Heaven", -1040, -320],
     ],
   },
   de_train: {
     minX: -2308, maxX: 1872, minY: -2102, maxY: 2078, flipY: false,
     sites: { A: [520, -240], B: [-280, -1420] },
     callouts: [
-      ["Т-спавн", -1580, 1180], ["КТ-спавн", 1220, -1260], ["Иви", 1080, 740],
-      ["Попдог", -480, 120], ["Мейн", -280, 620], ["Коннектор", 680, -1040],
+      ["Т-спавн", "T Spawn", -1580, 1180], ["КТ-спавн", "CT Spawn", 1220, -1260], ["Иви", "Ivy", 1080, 740],
+      ["Попдог", "Popdog", -480, 120], ["Мейн", "Main", -280, 620], ["Коннектор", "Connector", 680, -1040],
     ],
   },
   de_cache: {
     minX: -2000, maxX: 3632, minY: -2382, maxY: 3250, flipY: false,
     sites: { A: [140, 1480], B: [120, -1250] },
     callouts: [
-      ["Т-спавн", 2720, 120], ["КТ-спавн", -1180, 240], ["Мид", 580, 180],
-      ["Мейн", 880, 1420], ["Вент", 420, -480], ["Квад", -180, 1860],
+      ["Т-спавн", "T Spawn", 2720, 120], ["КТ-спавн", "CT Spawn", -1180, 240], ["Мид", "Mid", 580, 180],
+      ["Мейн", "Main", 880, 1420], ["Вент", "Vent", 420, -480], ["Квад", "Quad", -180, 1860],
     ],
   },
   cs_office: { minX: -1838, maxX: 2360, minY: -2340, maxY: 1858, flipY: false },
@@ -530,7 +530,7 @@ function fetchBinary(url, redirectsLeft) {
     const req = mod.get(
       url,
       {
-        headers: { "User-Agent": "cs2-web-radar/5.0" },
+        headers: { "User-Agent": "cs2-web-radar/5.1" },
         timeout: 7000,
       },
       (res) => {
@@ -1065,10 +1065,10 @@ const HTML_TEMPLATE = `<!doctype html>
   <div class="bar">
     <span class="brand">CS2 RADAR</span>
     <span class="sep"></span>
-    <span>Карта: <strong id="map">-</strong></span>
+    <span><span id="mapLbl">Карта:</span> <strong id="map">-</strong></span>
     <select id="mapProfile">
-      <option value="auto">Авто (по игре)</option>
-      <option value="fit">Авто-масштаб</option>
+      <option value="auto" id="optMapAuto">Авто (по игре)</option>
+      <option value="fit" id="optMapFit">Авто-масштаб</option>
       <option value="de_mirage">de_mirage</option>
       <option value="de_dust2">de_dust2</option>
       <option value="de_inferno">de_inferno</option>
@@ -1083,10 +1083,10 @@ const HTML_TEMPLATE = `<!doctype html>
       <option value="cs_italy">cs_italy</option>
     </select>
     <select id="labelMode">
-      <option value="hltv">Метки: HLTV (1-5)</option>
-      <option value="weapon">Метки: Оружие</option>
-      <option value="name">Метки: Ники</option>
-      <option value="off">Метки: Выкл.</option>
+      <option value="hltv" id="optLblHltv">Метки: HLTV (1-5)</option>
+      <option value="weapon" id="optLblWeapon">Метки: Оружие</option>
+      <option value="name" id="optLblName">Метки: Ники</option>
+      <option value="off" id="optLblOff">Метки: Выкл.</option>
     </select>
     <button id="colorBtn" type="button" class="active">CT/T</button>
     <button id="floorBtn" type="button" style="display:none">Этаж: Авто</button>
@@ -1100,6 +1100,7 @@ const HTML_TEMPLATE = `<!doctype html>
     <button id="roomBtn" type="button">Комната: public</button>
     <button id="tuneBtn" type="button">Карта ⚙</button>
     <button id="uploadBtn" type="button">PNG</button>
+    <button id="langBtn" type="button" class="active">RU</button>
     <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
     <span class="pill ok" id="viewersPill">👁 1</span>
     <span class="pill warn" id="imgStat">Фон: -</span>
@@ -1108,22 +1109,22 @@ const HTML_TEMPLATE = `<!doctype html>
   </div>
 
   <div class="room-bar" id="roomBar">
-    <span class="tune-item">Код комнаты:
+    <span class="tune-item"><span id="roomCodeLbl">Код комнаты:</span>
       <input class="room-input" id="roomInput" type="text" maxlength="24" placeholder="public" />
     </span>
     <button id="roomJoinBtn" type="button">Перейти</button>
     <button id="roomNewBtn" type="button">Новая приватная</button>
     <button id="copyShareBtn" type="button">Ссылка друзьям</button>
     <button id="copyLuaBtn" type="button">URL для Lua</button>
-    <span class="room-hint" id="roomStatus">В Lua укажите URL с ?room=КОД, чтобы радар видели только по ссылке.</span>
+    <span class="room-hint" id="roomStatus"></span>
   </div>
 
   <div class="tune-bar" id="tuneBar">
-    <label class="tune-item">Яркость <input id="brightSlider" type="range" min="40" max="150" value="95" /></label>
-    <label class="tune-item">Контраст <input id="contrastSlider" type="range" min="70" max="160" value="112" /></label>
-    <label class="tune-item">Размер иконок <input id="sizeSlider" type="range" min="70" max="145" value="100" /></label>
-    <label class="tune-item">Сдвиг X <input id="offXSlider" type="range" min="-60" max="60" value="0" /></label>
-    <label class="tune-item">Сдвиг Y <input id="offYSlider" type="range" min="-60" max="60" value="0" /></label>
+    <label class="tune-item"><span id="lblBright">Яркость</span> <input id="brightSlider" type="range" min="40" max="150" value="95" /></label>
+    <label class="tune-item"><span id="lblContrast">Контраст</span> <input id="contrastSlider" type="range" min="70" max="160" value="112" /></label>
+    <label class="tune-item"><span id="lblSize">Размер иконок</span> <input id="sizeSlider" type="range" min="70" max="145" value="100" /></label>
+    <label class="tune-item"><span id="lblOffX">Сдвиг X</span> <input id="offXSlider" type="range" min="-60" max="60" value="0" /></label>
+    <label class="tune-item"><span id="lblOffY">Сдвиг Y</span> <input id="offYSlider" type="range" min="-60" max="60" value="0" /></label>
     <button id="bgBtn" type="button" class="active">Фон карты</button>
     <button id="flipBtn" type="button">Инверт Y</button>
     <button id="kfBtn" type="button" class="active">Киллфид</button>
@@ -1149,7 +1150,7 @@ const HTML_TEMPLATE = `<!doctype html>
         <span id="chAlive">0v0</span>
       </div>
       <div class="killfeed" id="killfeed"></div>
-      <div class="stage-hint" id="zoomHint">Колесо: зум · ЛКМ: сдвиг · Клик по игроку: подсветка · Клавиша C: чистый режим</div>
+      <div class="stage-hint" id="zoomHint"></div>
       <div class="clean-actions">
         <button id="fsBtn" type="button">Полный экран</button>
         <button id="exitCleanBtn" type="button">Выход</button>
@@ -1169,13 +1170,13 @@ const HTML_TEMPLATE = `<!doctype html>
         <div class="scorecard">
           <div class="sc-side">
             <span class="sc-label ct" id="leftTitle">СПЕЦНАЗ (CT)</span>
-            <span class="sc-num sc-ct" id="ctAlive">0 живых</span>
+            <span class="sc-num sc-ct" id="ctAlive">0</span>
             <span class="sc-bank" id="ctBank">$0</span>
           </div>
           <span class="sc-vs">VS</span>
           <div class="sc-side right">
             <span class="sc-label t" id="rightTitle">ТЕРРОРИСТЫ (T)</span>
-            <span class="sc-num sc-t" id="tAlive">0 живых</span>
+            <span class="sc-num sc-t" id="tAlive">0</span>
             <span class="sc-bank" id="tBank">$0</span>
           </div>
         </div>
@@ -1204,11 +1205,165 @@ const HTML_TEMPLATE = `<!doctype html>
   </div>
 
   <script>
+    const I18N = {
+      ru: {
+        mapLbl: "Карта:",
+        optMapAuto: "Авто (по игре)",
+        optMapFit: "Авто-масштаб",
+        optLblHltv: "Метки: HLTV (1-5)",
+        optLblWeapon: "Метки: Оружие",
+        optLblName: "Метки: Ники",
+        optLblOff: "Метки: Выкл.",
+        colorCt: "CT/T",
+        colorEnemy: "Враги",
+        floorAuto: "Этаж: Авто",
+        floorUpper: "Этаж: Верх",
+        floorLower: "Этаж: Низ",
+        callouts: "Позиции",
+        follow: "За мной",
+        trails: "Следы",
+        cones: "Конусы",
+        soundOn: "Звук: Вкл",
+        soundOff: "Звук: Выкл",
+        clean: "Чистый",
+        roomPrefix: "Комната: ",
+        tune: "Карта ⚙",
+        roomCodeLbl: "Код комнаты:",
+        roomJoin: "Перейти",
+        roomNew: "Новая приватная",
+        copyShare: "Ссылка друзьям",
+        copyLua: "URL для Lua",
+        copied: "Скопировано",
+        shareLbl: "ссылка",
+        luaUrlLbl: "Lua URL",
+        lblBright: "Яркость",
+        lblContrast: "Контраст",
+        lblSize: "Размер иконок",
+        lblOffX: "Сдвиг X",
+        lblOffY: "Сдвиг Y",
+        bgBtn: "Фон карты",
+        flipBtn: "Инверт Y",
+        kfBtn: "Киллфид",
+        reset: "Сброс",
+        fsBtn: "Полный экран",
+        exitClean: "Выход",
+        c4Planted: "C4 УСТАНОВЛЕНА",
+        c4Defusing: "C4: ИДЁТ ДЕФЬЮЗ!",
+        teamCt: "СПЕЦНАЗ (CT)",
+        teamT: "ТЕРРОРИСТЫ (T)",
+        teamAllies: "СОЮЗНИКИ",
+        teamEnemies: "ПРОТИВНИКИ",
+        aliveSuffix: " живых",
+        noPlayers: "Нет игроков",
+        waiting: "Ожидание данных...",
+        noData: "нет данных",
+        secSuffix: "с",
+        bgNone: "Фон: нет",
+        bgLoad: "Фон: загрузка...",
+        bgOk: "Фон: ",
+        bgErr: "Фон: не найден",
+        connInit: "Подключение...",
+        connSse: "SSE: онлайн",
+        connHttp: "HTTP: онлайн",
+        connFallback: "HTTP-резерв...",
+        roundWord: "РАУНД",
+        buyPhase: "ЗАКУП",
+        matchWord: "МАТЧ",
+        fullBuy: "ФУЛЛ-БАЙ",
+        forceBuy: "ФОРС",
+        ecoBuy: "ЭКО / ПИСТ.",
+        eqSuffix: " экв.",
+        eqTitle: "Сервер скрывает баланс врагов; показана цена экипировки",
+        autoTag: " (авто)",
+        hintFollow: "Режим: за игроком ({z}x) · 2x клик: сброс · C: чистый",
+        hintFree: "Зум: {z}x · Колесо: масштаб · C: чистый режим",
+      },
+      en: {
+        mapLbl: "Map:",
+        optMapAuto: "Auto (in-game)",
+        optMapFit: "Auto-fit",
+        optLblHltv: "Labels: HLTV (1-5)",
+        optLblWeapon: "Labels: Weapon",
+        optLblName: "Labels: Names",
+        optLblOff: "Labels: Off",
+        colorCt: "CT/T",
+        colorEnemy: "Enemy",
+        floorAuto: "Floor: Auto",
+        floorUpper: "Floor: Upper",
+        floorLower: "Floor: Lower",
+        callouts: "Callouts",
+        follow: "Follow",
+        trails: "Trails",
+        cones: "FOV",
+        soundOn: "Sound: On",
+        soundOff: "Sound: Off",
+        clean: "Clean",
+        roomPrefix: "Room: ",
+        tune: "Map ⚙",
+        roomCodeLbl: "Room code:",
+        roomJoin: "Join",
+        roomNew: "New private",
+        copyShare: "Share link",
+        copyLua: "Lua URL",
+        copied: "Copied",
+        shareLbl: "link",
+        luaUrlLbl: "Lua URL",
+        lblBright: "Brightness",
+        lblContrast: "Contrast",
+        lblSize: "Icon size",
+        lblOffX: "Offset X",
+        lblOffY: "Offset Y",
+        bgBtn: "Map BG",
+        flipBtn: "Flip Y",
+        kfBtn: "Killfeed",
+        reset: "Reset",
+        fsBtn: "Fullscreen",
+        exitClean: "Exit",
+        c4Planted: "C4 PLANTED",
+        c4Defusing: "C4: DEFUSING!",
+        teamCt: "COUNTER-TERRORISTS",
+        teamT: "TERRORISTS",
+        teamAllies: "TEAMMATES",
+        teamEnemies: "ENEMIES",
+        aliveSuffix: " alive",
+        noPlayers: "No players",
+        waiting: "Waiting for data...",
+        noData: "no data",
+        secSuffix: "s",
+        bgNone: "BG: none",
+        bgLoad: "BG: loading...",
+        bgOk: "BG: ",
+        bgErr: "BG: not found",
+        connInit: "Connecting...",
+        connSse: "SSE: online",
+        connHttp: "HTTP: online",
+        connFallback: "HTTP fallback...",
+        roundWord: "ROUND",
+        buyPhase: "BUY TIME",
+        matchWord: "MATCH",
+        fullBuy: "FULL BUY",
+        forceBuy: "FORCE",
+        ecoBuy: "ECO / PISTOL",
+        eqSuffix: " eq.",
+        eqTitle: "Enemy cash is hidden by server; showing equipment value",
+        autoTag: " (auto)",
+        hintFollow: "Mode: follow ({z}x) · 2x click: reset · C: clean",
+        hintFree: "Zoom: {z}x · Wheel: zoom · C: clean mode",
+      },
+    };
+
     const canvas = document.getElementById("radar");
     const ctx = canvas.getContext("2d", { alpha: false });
+    const mapLblEl = document.getElementById("mapLbl");
     const mapEl = document.getElementById("map");
     const profileEl = document.getElementById("mapProfile");
     const labelModeEl = document.getElementById("labelMode");
+    const optMapAuto = document.getElementById("optMapAuto");
+    const optMapFit = document.getElementById("optMapFit");
+    const optLblHltv = document.getElementById("optLblHltv");
+    const optLblWeapon = document.getElementById("optLblWeapon");
+    const optLblName = document.getElementById("optLblName");
+    const optLblOff = document.getElementById("optLblOff");
     const colorBtn = document.getElementById("colorBtn");
     const floorBtn = document.getElementById("floorBtn");
     const calloutsBtn = document.getElementById("calloutsBtn");
@@ -1222,15 +1377,22 @@ const HTML_TEMPLATE = `<!doctype html>
     const fsBtn = document.getElementById("fsBtn");
     const roomBtn = document.getElementById("roomBtn");
     const roomBar = document.getElementById("roomBar");
+    const roomCodeLbl = document.getElementById("roomCodeLbl");
     const roomInput = document.getElementById("roomInput");
     const roomJoinBtn = document.getElementById("roomJoinBtn");
     const roomNewBtn = document.getElementById("roomNewBtn");
     const copyShareBtn = document.getElementById("copyShareBtn");
     const copyLuaBtn = document.getElementById("copyLuaBtn");
     const roomStatusEl = document.getElementById("roomStatus");
+    const langBtn = document.getElementById("langBtn");
     const viewersPill = document.getElementById("viewersPill");
     const tuneBtn = document.getElementById("tuneBtn");
     const tuneBar = document.getElementById("tuneBar");
+    const lblBright = document.getElementById("lblBright");
+    const lblContrast = document.getElementById("lblContrast");
+    const lblSize = document.getElementById("lblSize");
+    const lblOffX = document.getElementById("lblOffX");
+    const lblOffY = document.getElementById("lblOffY");
     const bgBtn = document.getElementById("bgBtn");
     const flipBtn = document.getElementById("flipBtn");
     const kfBtn = document.getElementById("kfBtn");
@@ -1273,6 +1435,21 @@ const HTML_TEMPLATE = `<!doctype html>
     const c4TimeEl = document.getElementById("c4Time");
 
     let mapBounds = __MAP_BOUNDS_JSON__;
+
+    function getInitialLang() {
+      const sp = new URLSearchParams(window.location.search);
+      const q = (sp.get("lang") || "").toLowerCase();
+      if (q === "en" || q === "ru") return q;
+      try {
+        const saved = localStorage.getItem("cs2_radar_lang");
+        if (saved === "en" || saved === "ru") return saved;
+      } catch (_) {}
+      return "ru";
+    }
+    let currentLang = getInitialLang();
+    function tr(key) {
+      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.ru[key] || key;
+    }
 
     function getInitialRoom() {
       const sp = new URLSearchParams(window.location.search);
@@ -1322,6 +1499,7 @@ const HTML_TEMPLATE = `<!doctype html>
     let ctColorsMode = true;
     let floorMode = "auto";
     let sseConnected = false;
+    let connState = "init";
     let pinnedKey = null;
     let prevRoundNum = null;
     let prevFreezetime = false;
@@ -1384,6 +1562,76 @@ const HTML_TEMPLATE = `<!doctype html>
       decoy:      { fill: "#9ca3af", stroke: "#e5e7eb", tag: "DC" },
       unknown:    { fill: "#94a3b8", stroke: "#cbd5e1", tag: "GR" },
     };
+
+    function renderConnBadge() {
+      if (connState === "sse") {
+        connEl.textContent = tr("connSse");
+        connEl.className = "pill ok";
+      } else if (connState === "http") {
+        connEl.textContent = tr("connHttp");
+        connEl.className = "pill ok";
+      } else if (connState === "fallback") {
+        connEl.textContent = tr("connFallback");
+        connEl.className = "pill warn";
+      } else {
+        connEl.textContent = tr("connInit");
+        connEl.className = "pill warn";
+      }
+    }
+
+    function applyLanguageUi() {
+      document.documentElement.lang = currentLang;
+      langBtn.textContent = currentLang.toUpperCase();
+      mapLblEl.textContent = tr("mapLbl");
+      optMapAuto.textContent = tr("optMapAuto");
+      optMapFit.textContent = tr("optMapFit");
+      optLblHltv.textContent = tr("optLblHltv");
+      optLblWeapon.textContent = tr("optLblWeapon");
+      optLblName.textContent = tr("optLblName");
+      optLblOff.textContent = tr("optLblOff");
+      colorBtn.textContent = ctColorsMode ? tr("colorCt") : tr("colorEnemy");
+      floorBtn.textContent = floorMode === "auto" ? tr("floorAuto") : (floorMode === "lower" ? tr("floorLower") : tr("floorUpper"));
+      calloutsBtn.textContent = tr("callouts");
+      followBtn.textContent = tr("follow");
+      trailBtn.textContent = tr("trails");
+      coneBtn.textContent = tr("cones");
+      soundBtn.textContent = soundEnabled ? tr("soundOn") : tr("soundOff");
+      cleanBtn.textContent = tr("clean");
+      tuneBtn.textContent = tr("tune");
+      roomCodeLbl.textContent = tr("roomCodeLbl");
+      roomJoinBtn.textContent = tr("roomJoin");
+      roomNewBtn.textContent = tr("roomNew");
+      copyShareBtn.textContent = tr("copyShare");
+      copyLuaBtn.textContent = tr("copyLua");
+      lblBright.textContent = tr("lblBright");
+      lblContrast.textContent = tr("lblContrast");
+      lblSize.textContent = tr("lblSize");
+      lblOffX.textContent = tr("lblOffX");
+      lblOffY.textContent = tr("lblOffY");
+      bgBtn.textContent = tr("bgBtn");
+      flipBtn.textContent = tr("flipBtn");
+      kfBtn.textContent = tr("kfBtn");
+      resetTuneBtn.textContent = tr("reset");
+      fsBtn.textContent = tr("fsBtn");
+      exitCleanBtn.textContent = tr("exitClean");
+
+      lastCtHtml = "";
+      lastTHtml = "";
+      updateRoomUi();
+      updateHint();
+      renderConnBadge();
+      const mk = getActiveMapKey();
+      updateImgBadge(mk ? (isLowerActive(mk) ? (mk + "_lower") : mk) : "");
+      updateMatchHeader();
+      updateSidebar();
+      updateBombBanner();
+    }
+
+    langBtn.addEventListener("click", () => {
+      currentLang = currentLang === "ru" ? "en" : "ru";
+      try { localStorage.setItem("cs2_radar_lang", currentLang); } catch (_) {}
+      applyLanguageUi();
+    });
 
     function playTone(freq, dur, vol, type, delay) {
       if (!soundEnabled) return;
@@ -1545,7 +1793,7 @@ const HTML_TEMPLATE = `<!doctype html>
 
     soundBtn.addEventListener("click", () => {
       soundEnabled = !soundEnabled;
-      soundBtn.textContent = soundEnabled ? "Звук: Вкл" : "Звук: Выкл";
+      soundBtn.textContent = soundEnabled ? tr("soundOn") : tr("soundOff");
       soundBtn.classList.toggle("active", soundEnabled);
       if (soundEnabled) playTone(660, 0.07, 0.06, "sine", 0);
     });
@@ -1576,7 +1824,7 @@ const HTML_TEMPLATE = `<!doctype html>
     });
 
     function updateRoomUi() {
-      roomBtn.textContent = "Комната: " + currentRoom;
+      roomBtn.textContent = tr("roomPrefix") + currentRoom;
       roomInput.value = currentRoom;
       const base = window.location.origin;
       const qs = currentRoom === "public" ? "" : ("?room=" + encodeURIComponent(currentRoom));
@@ -1624,7 +1872,7 @@ const HTML_TEMPLATE = `<!doctype html>
     async function copyText(text, label) {
       try {
         await navigator.clipboard.writeText(text);
-        roomStatusEl.textContent = "Скопировано (" + label + "): " + text;
+        roomStatusEl.textContent = tr("copied") + " (" + label + "): " + text;
       } catch (_) {
         roomStatusEl.textContent = label + ": " + text;
       }
@@ -1632,17 +1880,17 @@ const HTML_TEMPLATE = `<!doctype html>
 
     copyShareBtn.addEventListener("click", () => {
       const qs = currentRoom === "public" ? "" : ("?room=" + encodeURIComponent(currentRoom));
-      copyText(window.location.origin + "/" + qs, "ссылка");
+      copyText(window.location.origin + "/" + qs, tr("shareLbl"));
     });
 
     copyLuaBtn.addEventListener("click", () => {
       const qs = currentRoom === "public" ? "" : ("?room=" + encodeURIComponent(currentRoom));
-      copyText(window.location.origin + "/radar" + qs, "Lua URL");
+      copyText(window.location.origin + "/radar" + qs, tr("luaUrlLbl"));
     });
 
     colorBtn.addEventListener("click", () => {
       ctColorsMode = !ctColorsMode;
-      colorBtn.textContent = ctColorsMode ? "CT/T" : "Враги";
+      colorBtn.textContent = ctColorsMode ? tr("colorCt") : tr("colorEnemy");
       colorBtn.classList.toggle("active", ctColorsMode);
       lastCtHtml = "";
       lastTHtml = "";
@@ -1655,7 +1903,7 @@ const HTML_TEMPLATE = `<!doctype html>
       else if (floorMode === "upper") floorMode = "lower";
       else floorMode = "auto";
       bgCacheSig = "";
-      floorBtn.textContent = floorMode === "auto" ? "Этаж: Авто" : (floorMode === "lower" ? "Этаж: Низ" : "Этаж: Верх");
+      floorBtn.textContent = floorMode === "auto" ? tr("floorAuto") : (floorMode === "lower" ? tr("floorLower") : tr("floorUpper"));
     });
 
     sitesBtn.addEventListener("click", () => {
@@ -1766,9 +2014,8 @@ const HTML_TEMPLATE = `<!doctype html>
     });
 
     function updateHint() {
-      zoomHintEl.textContent = followLocal
-        ? "Режим: за игроком (" + camZoom.toFixed(1) + "x) · 2x клик: сброс · C: чистый"
-        : "Зум: " + camZoom.toFixed(1) + "x · Колесо: масштаб · C: чистый режим";
+      const tpl = followLocal ? tr("hintFollow") : tr("hintFree");
+      zoomHintEl.textContent = tpl.replace("{z}", camZoom.toFixed(1));
     }
 
     function normalizeMapName(name) {
@@ -1813,19 +2060,19 @@ const HTML_TEMPLATE = `<!doctype html>
 
     function updateImgBadge(imgKey) {
       if (!imgKey) {
-        imgStatEl.textContent = "Фон: нет";
+        imgStatEl.textContent = tr("bgNone");
         imgStatEl.className = "pill warn";
         return;
       }
       const entry = loadedImages.get(imgKey);
       if (!entry || entry.status === "loading") {
-        imgStatEl.textContent = "Фон: загрузка...";
+        imgStatEl.textContent = tr("bgLoad");
         imgStatEl.className = "pill warn";
       } else if (entry.status === "ok") {
-        imgStatEl.textContent = "Фон: " + imgKey;
+        imgStatEl.textContent = tr("bgOk") + imgKey;
         imgStatEl.className = "pill ok";
       } else {
-        imgStatEl.textContent = "Фон: не найден";
+        imgStatEl.textContent = tr("bgErr");
         imgStatEl.className = "pill err";
       }
     }
@@ -1979,9 +2226,9 @@ const HTML_TEMPLATE = `<!doctype html>
         if ((p.armor || 0) > 0) armorCnt += 1;
       }
       if (!alive) return "-";
-      if (rifles >= 3 || (rifles >= 2 && armorCnt >= 3) || totalEq >= 18000) return "ФУЛЛ-БАЙ";
-      if (rifles >= 1 || smgs >= 2 || armorCnt >= 3 || totalEq >= 8500) return "ФОРС";
-      return "ЭКО / ПИСТ.";
+      if (rifles >= 3 || (rifles >= 2 && armorCnt >= 3) || totalEq >= 18000) return tr("fullBuy");
+      if (rifles >= 1 || smgs >= 2 || armorCnt >= 3 || totalEq >= 8500) return tr("forceBuy");
+      return tr("ecoBuy");
     }
 
     function getPlayerColor(p) {
@@ -2024,7 +2271,7 @@ const HTML_TEMPLATE = `<!doctype html>
     }
 
     function buildTeamHtml(list, localZ) {
-      if (!list.length) return '<div class="empty">Нет игроков</div>';
+      if (!list.length) return '<div class="empty">' + escapeHtml(lastTs ? tr("noPlayers") : tr("waiting")) + '</div>';
       const sorted = list.slice().sort((a, b) => {
         const da = a.alive === false ? 1 : 0;
         const db = b.alive === false ? 1 : 0;
@@ -2052,7 +2299,7 @@ const HTML_TEMPLATE = `<!doctype html>
         if (typeof p.money === "number" && (p.money > 0 || !p.enemy)) {
           moneyHtml = '<span class="pmoney">$' + p.money.toLocaleString("en-US") + '</span>';
         } else if (eqVal > 0) {
-          moneyHtml = '<span class="pmoney est" title="Сервер скрывает баланс врагов; показана цена экипировки">~$' + eqVal.toLocaleString("en-US") + ' экв.</span>';
+          moneyHtml = '<span class="pmoney est" title="' + escapeHtml(tr("eqTitle")) + '">~$' + eqVal.toLocaleString("en-US") + escapeHtml(tr("eqSuffix")) + '</span>';
         } else {
           moneyHtml = '<span class="pmoney hidden">$—</span>';
         }
@@ -2120,7 +2367,7 @@ const HTML_TEMPLATE = `<!doctype html>
         return "$" + sum.toLocaleString("en-US");
       }
       const eqSum = teamList.reduce((acc, p) => acc + calcEquipValue(p), 0);
-      return eqSum > 0 ? ("~$" + eqSum.toLocaleString("en-US") + " экв.") : "$—";
+      return eqSum > 0 ? ("~$" + eqSum.toLocaleString("en-US") + tr("eqSuffix")) : "$—";
     }
 
     function formatClock(sec) {
@@ -2179,9 +2426,9 @@ const HTML_TEMPLATE = `<!doctype html>
         : ((typeof sCt === "number" && typeof sT === "number") ? (sCt + sT + 1) : null);
 
       if (current.freezetime) {
-        roundLabelEl.textContent = rNum ? ("РАУНД " + rNum + " · ЗАКУП") : "ЗАКУП";
+        roundLabelEl.textContent = rNum ? (tr("roundWord") + " " + rNum + " · " + tr("buyPhase")) : tr("buyPhase");
       } else {
-        roundLabelEl.textContent = rNum ? ("РАУНД " + rNum) : "МАТЧ";
+        roundLabelEl.textContent = rNum ? (tr("roundWord") + " " + rNum) : tr("matchWord");
       }
 
       if (Array.isArray(current.bomb) && current.bomb.length >= 2) {
@@ -2212,21 +2459,21 @@ const HTML_TEMPLATE = `<!doctype html>
       const { ct, t, hasTeamNums } = splitTeams(players);
 
       if (hasTeamNums) {
-        leftTitleEl.textContent = "СПЕЦНАЗ (CT)";
-        rightTitleEl.textContent = "ТЕРРОРИСТЫ (T)";
-        ctHeadEl.textContent = "СПЕЦНАЗ (CT)";
-        tHeadEl.textContent = "ТЕРРОРИСТЫ (T)";
+        leftTitleEl.textContent = tr("teamCt");
+        rightTitleEl.textContent = tr("teamT");
+        ctHeadEl.textContent = tr("teamCt");
+        tHeadEl.textContent = tr("teamT");
       } else {
-        leftTitleEl.textContent = "СОЮЗНИКИ";
-        rightTitleEl.textContent = "ПРОТИВНИКИ";
-        ctHeadEl.textContent = "СОЮЗНИКИ";
-        tHeadEl.textContent = "ПРОТИВНИКИ";
+        leftTitleEl.textContent = tr("teamAllies");
+        rightTitleEl.textContent = tr("teamEnemies");
+        ctHeadEl.textContent = tr("teamAllies");
+        tHeadEl.textContent = tr("teamEnemies");
       }
 
       const ctA = ct.filter((p) => p.alive !== false).length;
       const tA = t.filter((p) => p.alive !== false).length;
-      ctAliveEl.textContent = String(ctA) + " живых";
-      tAliveEl.textContent = String(tA) + " живых";
+      ctAliveEl.textContent = String(ctA) + tr("aliveSuffix");
+      tAliveEl.textContent = String(tA) + tr("aliveSuffix");
       chAliveEl.textContent = ctA + "v" + tA;
       ctBankEl.textContent = formatTeamBank(ct);
       tBankEl.textContent = formatTeamBank(t);
@@ -2279,13 +2526,13 @@ const HTML_TEMPLATE = `<!doctype html>
 
         if (!isFlying) continue;
         activeIds.add(nid);
-        let tr = nadeTrails.get(nid);
-        if (!tr) { tr = { type: nt, pts: [] }; nadeTrails.set(nid, tr); }
-        tr.type = nt;
-        const last = tr.pts[tr.pts.length - 1];
+        let trk = nadeTrails.get(nid);
+        if (!trk) { trk = { type: nt, pts: [] }; nadeTrails.set(nid, trk); }
+        trk.type = nt;
+        const last = trk.pts[trk.pts.length - 1];
         if (!last || Math.hypot(nd.pos[0] - last[0], nd.pos[1] - last[1]) > 14) {
-          tr.pts.push([nd.pos[0], nd.pos[1], now]);
-          if (tr.pts.length > 26) tr.pts.shift();
+          trk.pts.push([nd.pos[0], nd.pos[1], now]);
+          if (trk.pts.length > 26) trk.pts.shift();
         }
       }
 
@@ -2293,9 +2540,9 @@ const HTML_TEMPLATE = `<!doctype html>
         if (!activeSmokeIds.has(k)) smokeMotion.delete(k);
       }
 
-      for (const [k, tr] of nadeTrails.entries()) {
-        while (tr.pts.length && now - tr.pts[0][2] > 2600) tr.pts.shift();
-        if (!tr.pts.length && !activeIds.has(k)) nadeTrails.delete(k);
+      for (const [k, trk] of nadeTrails.entries()) {
+        while (trk.pts.length && now - trk.pts[0][2] > 2600) trk.pts.shift();
+        if (!trk.pts.length && !activeIds.has(k)) nadeTrails.delete(k);
       }
     }
 
@@ -2413,12 +2660,12 @@ const HTML_TEMPLATE = `<!doctype html>
           }
 
           if (showTrails) {
-            let tr = trails.get(key);
-            if (!tr) { tr = []; trails.set(key, tr); }
-            const last = tr[tr.length - 1];
+            let trk = trails.get(key);
+            if (!trk) { trk = []; trails.set(key, trk); }
+            const last = trk[trk.length - 1];
             if (!last || Math.hypot(p.pos[0] - last[0], p.pos[1] - last[1]) > 22) {
-              tr.push([p.pos[0], p.pos[1], Date.now()]);
-              if (tr.length > 22) tr.shift();
+              trk.push([p.pos[0], p.pos[1], Date.now()]);
+              if (trk.length > 22) trk.shift();
             }
           }
         }
@@ -2478,7 +2725,7 @@ const HTML_TEMPLATE = `<!doctype html>
         c4TimeEl.textContent = "C4";
         c4FillEl.style.width = "100%";
       }
-      c4TagEl.textContent = current.bomb_defusing ? "C4: ИДЁТ ДЕФЬЮЗ!" : "C4 УСТАНОВЛЕНА";
+      c4TagEl.textContent = current.bomb_defusing ? tr("c4Defusing") : tr("c4Planted");
     }
 
     function renderFrame(nowMs) {
@@ -2498,7 +2745,7 @@ const HTML_TEMPLATE = `<!doctype html>
       const gameMap = normalizeMapName(current.map);
       const mapKey = getActiveMapKey();
       const matched = Boolean(gameMap && mapBounds[gameMap]);
-      mapEl.textContent = (gameMap || "-") + (matched ? "" : (gameMap ? " (авто)" : ""));
+      mapEl.textContent = (gameMap || "-") + (matched ? "" : (gameMap ? tr("autoTag") : ""));
 
       const flipY = getActiveFlipY();
       const lower = isLowerActive(mapKey);
@@ -2547,16 +2794,20 @@ const HTML_TEMPLATE = `<!doctype html>
         ctx.font = "700 " + fs.toFixed(1) + "px Inter, system-ui, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
+        const useEn = currentLang === "en";
         for (const item of bObj.callouts) {
-          const [cx, cy] = toCanvas(item[1], item[2], b, flipY, pad);
+          const label = item.length >= 4 ? (useEn ? item[1] : item[0]) : item[0];
+          const wx = item.length >= 4 ? item[2] : item[1];
+          const wy = item.length >= 4 ? item[3] : item[2];
+          const [cx, cy] = toCanvas(wx, wy, b, flipY, pad);
           ctx.save();
           ctx.translate(cx, cy);
           if (camRot !== 0) ctx.rotate(-camRot);
-          const tw = ctx.measureText(item[0]).width;
+          const tw = ctx.measureText(label).width;
           ctx.fillStyle = "rgba(8, 12, 20, 0.56)";
           ctx.fillRect(-tw / 2 - 4 * invZ, -7 * invZ, tw + 8 * invZ, 14 * invZ);
           ctx.fillStyle = "rgba(196, 214, 242, 0.78)";
-          ctx.fillText(item[0], 0, 0.5 * invZ);
+          ctx.fillText(label, 0, 0.5 * invZ);
           ctx.restore();
         }
       }
@@ -2587,18 +2838,18 @@ const HTML_TEMPLATE = `<!doctype html>
 
       if (showTrails && nadeTrails.size) {
         const now = Date.now();
-        for (const tr of nadeTrails.values()) {
-          if (tr.pts.length < 2) continue;
-          const st = NADE_STYLE[tr.type] || NADE_STYLE.unknown;
+        for (const trk of nadeTrails.values()) {
+          if (trk.pts.length < 2) continue;
+          const st = NADE_STYLE[trk.type] || NADE_STYLE.unknown;
           ctx.save();
           ctx.setLineDash([4 * invZ, 4 * invZ]);
           ctx.strokeStyle = st.stroke;
           ctx.lineWidth = 1.8 / camZoom;
           ctx.globalAlpha = 0.72;
           ctx.beginPath();
-          for (let i = 0; i < tr.pts.length; i++) {
-            if (now - tr.pts[i][2] > 2600) continue;
-            const [gx, gy] = toCanvas(tr.pts[i][0], tr.pts[i][1], b, flipY, pad);
+          for (let i = 0; i < trk.pts.length; i++) {
+            if (now - trk.pts[i][2] > 2600) continue;
+            const [gx, gy] = toCanvas(trk.pts[i][0], trk.pts[i][1], b, flipY, pad);
             if (i === 0) ctx.moveTo(gx, gy);
             else ctx.lineTo(gx, gy);
           }
@@ -2949,12 +3200,12 @@ const HTML_TEMPLATE = `<!doctype html>
     setInterval(() => {
       updateKillfeedUi();
       if (!lastTs) {
-        ageEl.textContent = "нет данных";
+        ageEl.textContent = tr("noData");
         ageEl.className = "pill warn";
         return;
       }
       const diff = Date.now() - lastTs;
-      ageEl.textContent = (diff / 1000).toFixed(1) + "с";
+      ageEl.textContent = (diff / 1000).toFixed(1) + tr("secSuffix");
       ageEl.className = diff < 2500 ? "pill ok" : "pill warn";
     }, 300);
 
@@ -2966,8 +3217,8 @@ const HTML_TEMPLATE = `<!doctype html>
           const msg = await resp.json();
           applyIncoming(msg);
           if (!sseConnected) {
-            connEl.textContent = "HTTP: онлайн";
-            connEl.className = "pill ok";
+            connState = "http";
+            renderConnBadge();
           }
         }
       } catch (_) {}
@@ -2979,8 +3230,8 @@ const HTML_TEMPLATE = `<!doctype html>
         activeEs = null;
       }
       sseConnected = false;
-      connEl.textContent = "Подключение...";
-      connEl.className = "pill warn";
+      connState = "init";
+      renderConnBadge();
       if (typeof EventSource === "undefined") return;
 
       const es = new EventSource("/events?room=" + encodeURIComponent(currentRoom));
@@ -2988,14 +3239,14 @@ const HTML_TEMPLATE = `<!doctype html>
       es.onopen = () => {
         if (activeEs !== es) return;
         sseConnected = true;
-        connEl.textContent = "SSE: онлайн";
-        connEl.className = "pill ok";
+        connState = "sse";
+        renderConnBadge();
       };
       es.onerror = () => {
         if (activeEs !== es) return;
         sseConnected = false;
-        connEl.textContent = "HTTP-резерв...";
-        connEl.className = "pill warn";
+        connState = "fallback";
+        renderConnBadge();
       };
       es.onmessage = (ev) => {
         if (activeEs !== es) return;
@@ -3003,8 +3254,7 @@ const HTML_TEMPLATE = `<!doctype html>
       };
     }
 
-    updateRoomUi();
-    updateHint();
+    applyLanguageUi();
     setInterval(pollState, 400);
     connectStream();
     pollState();
