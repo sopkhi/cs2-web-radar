@@ -280,7 +280,6 @@ function normalizeNadeType(raw) {
   return "unknown";
 }
 
-
 function processRoomNades(r, parsed) {
   const now = Date.now();
   const out = [];
@@ -459,7 +458,7 @@ function processRoomNades(r, parsed) {
   return out;
 }
 
-function updateRoomKillfeed(r, players) {function mergeRoomEventKills(r, killsEv) {
+function mergeRoomEventKills(r, killsEv) {
   if (!Array.isArray(killsEv) || !killsEv.length) return;
   const now = Date.now();
   for (let i = killsEv.length - 1; i >= 0; i--) {
@@ -680,7 +679,7 @@ async function resolveMapImage(baseMap, isLower) {
     return null;
   })();
 
- mapInFlight.set(cacheKey, job);
+  mapInFlight.set(cacheKey, job);
   try {
     return await job;
   } finally {
@@ -954,7 +953,6 @@ const HTML_TEMPLATE = `<!doctype html>
       box-shadow: 0 0 22px rgba(255, 174, 43, 0.2);
     }
     .c4bar-wrap.show { display: flex; }
-    .c4-tag { font-weight: 800; font-size: 12px.c4bar-wrap.show { display: flex; }
     .c4bar-wrap.defuse-ok { border-color: rgba(79, 247, 168, 0.78); background: rgba(12, 34, 28, 0.94); }
     .c4bar-wrap.defuse-no { border-color: rgba(255, 87, 115, 0.82); background: rgba(38, 14, 20, 0.94); }
     .c4bar-wrap.planting { border-color: rgba(255, 202, 87, 0.72); background: rgba(34, 26, 12, 0.94); }
@@ -969,9 +967,6 @@ const HTML_TEMPLATE = `<!doctype html>
     .c4-def-badge.show { display: inline-block; }
     .c4-def-badge.ok { background: rgba(79, 247, 168, 0.18); color: #4ff7a8; border: 1px solid rgba(79, 247, 168, 0.55); }
     .c4-def-badge.no { background: rgba(255, 87, 115, 0.2); color: #ff6b84; border: 1px solid rgba(255, 87, 115, 0.6); }
-    .c4-time { font-weight: 800; font-size: 14px; min-width: 58px; text-align: right; color: #fff; }; letter-spacing: 0.06em; color: #ffca57; white-space: nowrap; }
-    .c4-track { flex: 1; height: 8px; background: #231813; border-radius: 999px; overflow: hidden; }
-    .c4-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff5773, #ffb838); transition: width 0.1s linear; }
     .c4-time { font-weight: 800; font-size: 14px; min-width: 58px; text-align: right; color: #fff; }
     .layout {
       width: 100%;
@@ -1082,6 +1077,8 @@ const HTML_TEMPLATE = `<!doctype html>
       font-weight: 800;
     }
     .kf-skull { color: #ff6b84; font-weight: 900; }
+    .kf-flag { padding: 1px 4px; border-radius: 3px; font-size: 9px; font-weight: 900; background: rgba(255, 202, 87, 0.2); color: #ffd36b; }
+    .kf-hs { background: rgba(255, 87, 115, 0.24); color: #ff7891; }
     .sidebar {
       display: flex;
       flex-direction: column;
@@ -1277,8 +1274,6 @@ const HTML_TEMPLATE = `<!doctype html>
     .gtag.air { color: #7dd3fc; background: rgba(125, 211, 252, 0.16); }
     .gtag.clip { color: #a7f3d0; background: rgba(79, 247, 168, 0.12); }
     .gtag.clip-low { color: #ff8096; background: rgba(255, 87, 115, 0.22); }
-    .kf-flag { padding: 1px 4px; border-radius: 3px; font-size: 9px; font-weight: 900; background: rgba(255, 202, 87, 0.2); color: #ffd36b; }
-    .kf-hs { background: rgba(255, 87, 115, 0.24); color: #ff7891; }
     .hpnum { font-weight: 700; font-size: 11px; color: #dce7fa; white-space: nowrap; }
     .hpbar { width: 100%; height: 4px; background: #1b2438; border-radius: 999px; overflow: hidden; }
     .hpfill { height: 100%; border-radius: 999px; transition: width 0.14s linear; }
@@ -1353,11 +1348,6 @@ const HTML_TEMPLATE = `<!doctype html>
     <button id="bgBtn" type="button" class="active">Фон карты</button>
     <button id="flipBtn" type="button">Инверт Y</button>
     <button id="kfBtn" type="button" class="active">Киллфид</button>
-    <button id="resetTuneBtn" type="button">Сброс</button>
-  </div>
-
-  <div class="c4bar-wrap" id="c4Bar">
-    <span class="c4-t<button id="kfBtn" type="button" class="active">Киллфид</button>
     <button id="noiseBtn" type="button" class="active">Шум шагов</button>
     <button id="dropsBtn" type="button" class="active">Дроп пушек</button>
     <button id="resetTuneBtn" type="button">Сброс</button>
@@ -1370,9 +1360,6 @@ const HTML_TEMPLATE = `<!doctype html>
       <div class="c4-def-track" id="c4DefTrack"><div class="c4-def-fill" id="c4DefFill"></div></div>
     </div>
     <span class="c4-def-badge" id="c4DefBadge"></span>
-    <span class="c4-time" id="c4Time">40.0s</span>
-  </div>ag" id="c4Tag">C4 УСТАНОВЛЕНА</span>
-    <div class="c4-track"><div class="c4-fill" id="c4Fill"></div></div>
     <span class="c4-time" id="c4Time">40.0s</span>
   </div>
 
@@ -1484,8 +1471,6 @@ const HTML_TEMPLATE = `<!doctype html>
         bgBtn: "Фон карты",
         flipBtn: "Инверт Y",
         kfBtn: "Киллфид",
-        reset: "Сброс",
-        fsBtn: "ПолkfBtn: "Киллфид",
         noiseBtn: "Шум шагов",
         dropsBtn: "Дроп пушек",
         reset: "Сброс",
@@ -1495,10 +1480,7 @@ const HTML_TEMPLATE = `<!doctype html>
         c4Defusing: "C4: ИДЁТ ДЕФЬЮЗ!",
         c4Planting: "УСТАНОВКА C4",
         c4DefOk: "УСПЕЕТ",
-        c4DefNo: "НЕ УСПЕЕТ",ный экран",
-        exitClean: "Выход",
-        c4Planted: "C4 УСТАНОВЛЕНА",
-        c4Defusing: "C4: ИДЁТ ДЕФЬЮЗ!",
+        c4DefNo: "НЕ УСПЕЕТ",
         teamCt: "СПЕЦНАЗ (CT)",
         teamT: "ТЕРРОРИСТЫ (T)",
         teamAllies: "СОЮЗНИКИ",
@@ -1567,8 +1549,6 @@ const HTML_TEMPLATE = `<!doctype html>
         bgBtn: "Map BG",
         flipBtn: "Flip Y",
         kfBtn: "Killfeed",
-        reset: "Reset",
-        fsBtn:kfBtn: "Killfeed",
         noiseBtn: "Footsteps",
         dropsBtn: "Drops",
         reset: "Reset",
@@ -1578,10 +1558,7 @@ const HTML_TEMPLATE = `<!doctype html>
         c4Defusing: "C4: DEFUSING!",
         c4Planting: "PLANTING C4",
         c4DefOk: "IN TIME",
-        c4DefNo: "NO TIME", "Fullscreen",
-        exitClean: "Exit",
-        c4Planted: "C4 PLANTED",
-        c4Defusing: "C4: DEFUSING!",
+        c4DefNo: "NO TIME",
         teamCt: "COUNTER-TERRORISTS",
         teamT: "TERRORISTS",
         teamAllies: "TEAMMATES",
@@ -1658,10 +1635,9 @@ const HTML_TEMPLATE = `<!doctype html>
     const bgBtn = document.getElementById("bgBtn");
     const flipBtn = document.getElementById("flipBtn");
     const kfBtn = document.getElementById("kfBtn");
-    const resetTuneBtn = document.geconst kfBtn = document.getElementById("kfBtn");
     const noiseBtn = document.getElementById("noiseBtn");
     const dropsBtn = document.getElementById("dropsBtn");
-    const resetTuneBtn = document.getElementById("resetTuneBtn");tElementById("resetTuneBtn");
+    const resetTuneBtn = document.getElementById("resetTuneBtn");
     const brightSlider = document.getElementById("brightSlider");
     const contrastSlider = document.getElementById("contrastSlider");
     const sizeSlider = document.getElementById("sizeSlider");
@@ -1696,13 +1672,10 @@ const HTML_TEMPLATE = `<!doctype html>
     const tHeadEl = document.getElementById("tHead");
     const c4BarEl = document.getElementById("c4Bar");
     const c4TagEl = document.getElementById("c4Tag");
-    const c4FillEl = document.geconst c4BarEl = document.getElementById("c4Bar");
-    const c4TagEl = document.getElementById("c4Tag");
     const c4FillEl = document.getElementById("c4Fill");
     const c4DefTrackEl = document.getElementById("c4DefTrack");
     const c4DefFillEl = document.getElementById("c4DefFill");
     const c4DefBadgeEl = document.getElementById("c4DefBadge");
-    const c4TimeEl = document.getElementById("c4Time");tElementById("c4Fill");
     const c4TimeEl = document.getElementById("c4Time");
 
     let mapBounds = __MAP_BOUNDS_JSON__;
@@ -1746,13 +1719,6 @@ const HTML_TEMPLATE = `<!doctype html>
         bomb_dropped: null,
         bomb_left: null,
         bomb_defusing: false,
-        bomb_planted_at: 0,
-        score_ct: null,
-        score_t: null,
-        round_num:bomb: null,
-        bomb_dropped: null,
-        bomb_left: null,
-        bomb_defusing: false,
         bomb_defuse_left: null,
         bomb_can_defuse: null,
         bomb_planting: null,
@@ -1766,10 +1732,6 @@ const HTML_TEMPLATE = `<!doctype html>
         dropped_weapons: [],
         shots_ev: [],
         round_reset_at: 0,
-        killfeed: [], null,
-        round_left: null,
-        freezetime: false,
-        nades: [],
         killfeed: [],
         viewers: 1,
         local_p: null,
@@ -1789,10 +1751,9 @@ const HTML_TEMPLATE = `<!doctype html>
     let showMapBg = true;
     let showSites = true;
     let showCallouts = true;
-    let showKillfeelet showKillfeed = true;
+    let showKillfeed = true;
     let showNoise = true;
     let showDrops = true;
-    let prevRoundResetAt = 0;d = true;
     let soundEnabled = false;
     let cleanMode = false;
     let followLocal = false;
@@ -1803,6 +1764,7 @@ const HTML_TEMPLATE = `<!doctype html>
     let pinnedKey = null;
     let prevRoundNum = null;
     let prevFreezetime = false;
+    let prevRoundResetAt = 0;
     let lastCtHtml = "";
     let lastTHtml = "";
     let lastKfSig = "";
@@ -1828,11 +1790,10 @@ const HTML_TEMPLATE = `<!doctype html>
     const deathMarks = new Map();
     const prevAlive = new Map();
     const loadedImages = new Map();
-    const loaconst loadedAvatars = new Map();
+    const loadedAvatars = new Map();
     const slotMap = new Map();
     const shotFlashes = [];
-    const seenShotSigs = new Set();dedAvatars = new Map();
-    const slotMap = new Map();
+    const seenShotSigs = new Set();
 
     const LOGICAL_SIZE = 840;
     const bgCanvas = document.createElement("canvas");
@@ -1915,9 +1876,9 @@ const HTML_TEMPLATE = `<!doctype html>
       lblOffY.textContent = tr("lblOffY");
       bgBtn.textContent = tr("bgBtn");
       flipBtn.textContent = tr("flipBtn");
-      kfBtn.textContkfBtn.textContent = tr("kfBtn");
+      kfBtn.textContent = tr("kfBtn");
       noiseBtn.textContent = tr("noiseBtn");
-      dropsBtn.textContent = tr("dropsBtn");ent = tr("kfBtn");
+      dropsBtn.textContent = tr("dropsBtn");
       resetTuneBtn.textContent = tr("reset");
       fsBtn.textContent = tr("fsBtn");
       exitCleanBtn.textContent = tr("exitClean");
@@ -2111,7 +2072,6 @@ const HTML_TEMPLATE = `<!doctype html>
     });
 
     kfBtn.addEventListener("click", () => {
-      showKillfeed = !kfBtn.addEventListener("click", () => {
       showKillfeed = !showKillfeed;
       kfBtn.classList.toggle("active", showKillfeed);
       if (!showKillfeed) {
@@ -2128,12 +2088,6 @@ const HTML_TEMPLATE = `<!doctype html>
     dropsBtn.addEventListener("click", () => {
       showDrops = !showDrops;
       dropsBtn.classList.toggle("active", showDrops);
-    });showKillfeed;
-      kfBtn.classList.toggle("active", showKillfeed);
-      if (!showKillfeed) {
-        killfeedEl.innerHTML = "";
-        lastKfSig = "";
-      }
     });
 
     tuneBtn.addEventListener("click", () => {
@@ -2172,6 +2126,11 @@ const HTML_TEMPLATE = `<!doctype html>
       smokeMotion.clear();
       deathMarks.clear();
       prevAlive.clear();
+      shotFlashes.length = 0;
+      seenShotSigs.clear();
+      prevRoundNum = null;
+      prevFreezetime = false;
+      prevRoundResetAt = 0;
       prevBombPlanted = false;
       prevBombDefusing = false;
       updateRoomUi();
@@ -2683,12 +2642,7 @@ const HTML_TEMPLATE = `<!doctype html>
           const wCls = isSniper ? "wtag awp" : (isHeld ? "wtag held" : "wtag");
           badges += '<span class="' + wCls + '">' + escapeHtml(w) + '</span>';
         }
-        if (alive && (p.armor || 0) > 0) {
-          badges += '<span class="gtag">' + (p.helmet ? "KH" : "K") + '</span>';
-        }
-        if (alive && p.kit) badges += '<span class="gtag kit">KIT</span>';
-        if (alive && p.c4) badges += '<span class="gtag c4">C4</span>';
-        if (alive && p.scoped) badges += '<span class="gif (alive && typeof p.clip === "number") {
+        if (alive && typeof p.clip === "number") {
           badges += '<span class="gtag ' + (p.clip <= 5 ? "clip-low" : "clip") + '">' + p.clip + '</span>';
         }
         if (alive && (p.armor || 0) > 0) {
@@ -2706,13 +2660,9 @@ const HTML_TEMPLATE = `<!doctype html>
         if (alive && p.walking) badges += '<span class="gtag walk">SHIFT</span>';
         if (alive && p.in_air) badges += '<span class="gtag air">AIR</span>';
         if (alive && (p.ducking || p.crouching)) badges += '<span class="gtag duck">DUCK</span>';
-        if (!alive) badges += '<span class="gtag">DEAD</span>';tag scope">ZOOM</span>';
-        if (alive && p.reloading) badges += '<span class="gtag reload">RLD</span>';
-        if (alive && p.flashed) badges += '<span class="gtag flash">FLASH</span>';
-        if (alive && (p.ducking || p.crouching)) badges += '<span class="gtag duck">DUCK</span>';
         if (!alive) badges += '<span class="gtag">DEAD</span>';
 
-       const avReady = showAvatars && ensureAvatarImage(p.steam_id);
+        const avReady = showAvatars && ensureAvatarImage(p.steam_id);
         const avCls = alive ? col.cls : "dead";
         const idIconHtml = avReady
           ? '<span class="p-av-wrap">' +
@@ -2794,12 +2744,6 @@ const HTML_TEMPLATE = `<!doctype html>
       let html = "";
       for (const k of recent) {
         const vCls = kfTeamClass(k.victimTeam, k.victimEnemy);
-        if (k.killer) {
-          const kCls = kfTeamClass(k.killerTeam, k.killerEnemy);
-          const wepHtml = k.weapon ? '<span class="kf-wep">' + escapeHtml(k.weapon) + '</span>' : '<span class="kf-skull">✕</span>';
-          html += '<div class="kf-row">let html = "";
-      for (const k of recent) {
-        const vCls = kfTeamClass(k.victimTeam, k.victimEnemy);
         let flagsHtml = "";
         if (k.headshot) flagsHtml += '<span class="kf-flag kf-hs">HS</span>';
         if (k.penetrated) flagsHtml += '<span class="kf-flag">WB</span>';
@@ -2811,10 +2755,6 @@ const HTML_TEMPLATE = `<!doctype html>
           html += '<div class="kf-row"><span class="' + kCls + '">' + escapeHtml(k.killer) + '</span>' + wepHtml + flagsHtml + '<span class="' + vCls + '">' + escapeHtml(k.victim) + '</span></div>';
         } else {
           html += '<div class="kf-row"><span class="kf-skull">✕</span>' + flagsHtml + '<span class="' + vCls + '">' + escapeHtml(k.victim) + '</span></div>';
-        }
-      }<span class="' + kCls + '">' + escapeHtml(k.killer) + '</span>' + wepHtml + '<span class="' + vCls + '">' + escapeHtml(k.victim) + '</span></div>';
-        } else {
-          html += '<div class="kf-row"><span class="kf-skull">✕</span><span class="' + vCls + '">' + escapeHtml(k.victim) + '</span></div>';
         }
       }
       killfeedEl.innerHTML = html;
@@ -2999,11 +2939,6 @@ const HTML_TEMPLATE = `<!doctype html>
         }
 
         const rNum = current.round_num;
-        const newRound = (typeof rNum === "number" && prevRoundNum !== null && rNum !== prevRoundNum)
-          || (Boolean(current.freezetime) && !prevFreezetime);
-        prevRoundNum = typeof rNum === "number" ? rNum : prevRoundNum;
-        prevFreezetime = Boolean(current.freezetime);
-const rNum = current.round_num;
         const nextResetAt = typeof current.round_reset_at === "number" ? current.round_reset_at : 0;
         const resetTriggered = nextResetAt > 0 && nextResetAt !== prevRoundResetAt;
         if (nextResetAt > 0) prevRoundResetAt = nextResetAt;
@@ -3041,16 +2976,6 @@ const rNum = current.round_num;
             }
             shotFlashes.push({ x: sh.pos[0], y: sh.pos[1], yaw: Number(sh.yaw) || 0, at: nowS });
             if (shotFlashes.length > 24) shotFlashes.shift();
-          }
-        }
-        if ((prevMap && current.map && prevMap !== current.map) || newRound) {
-          deathMarks.clear();
-          trails.clear();
-          nadeTrails.clear();
-          smokeMotion.clear();
-          if (prevMap !== current.map) {
-            smoothPlayers.clear();
-            bgCacheSig = "";
           }
         }
 
@@ -3147,16 +3072,6 @@ const rNum = current.round_num;
     }
 
     function updateBombBanner() {
-      if (!Array.isArray(current.bomb) || current.bomb.length < 2) {
-        c4BarEl.classList.remove("show");
-        return;
-      }
-      c4BarEl.classList.add("show");
-      let left = null;
-      if (typeof current.bomb_left === "number" && current.bomb_left >= 0) {
-        const elapsed = lastTs ? (Date.now() - lastTs) / 1000 : 0;
-        left = Math.max(0, current.bomb_left - elapsed);
-      } else if (current.bomb_pfunction updateBombBanner() {
       const hasPlanted = Array.isArray(current.bomb) && current.bomb.length >= 2;
       const planting = !hasPlanted && current.bomb_planting && typeof current.bomb_planting === "object" ? current.bomb_planting : null;
 
@@ -3232,24 +3147,6 @@ const rNum = current.round_num;
         c4DefBadgeEl.className = "c4-def-badge";
       }
 
-      c4TagEl.textContent = current.bomb_defusing ? tr("c4Defusing") : tr("c4Planted");
-    }lanted_at) {
-        left = Math.max(0, 40 - (Date.now() - current.bomb_planted_at) / 1000);
-      }
-
-      if (left !== null) {
-        if (left <= 10 && !c4Warn10Fired) { c4Warn10Fired = true; playAlert("c4_10"); }
-        if (left <= 5 && !c4Warn5Fired) { c4Warn5Fired = true; playAlert("c4_5"); }
-        c4TimeEl.textContent = left.toFixed(1) + "s";
-        const pct = Math.max(0, Math.min(100, (left / 40) * 100));
-        c4FillEl.style.width = pct + "%";
-        if (left <= 5) c4FillEl.style.background = "#ff3b5c";
-        else if (left <= 10) c4FillEl.style.background = "#ff8a3d";
-        else c4FillEl.style.background = "linear-gradient(90deg, #ff5773, #ffb838)";
-      } else {
-        c4TimeEl.textContent = "C4";
-        c4FillEl.style.width = "100%";
-      }
       c4TagEl.textContent = current.bomb_defusing ? tr("c4Defusing") : tr("c4Planted");
     }
 
@@ -3435,21 +3332,6 @@ const rNum = current.round_num;
           ctx.fillText(rem !== null ? (Math.ceil(rem) + "s") : "SMOKE", 0, 0);
           ctx.restore();
         } else if (!isFlying && (nt === "fire" || nt === "molotov" || nt === "incendiary")) {
-          const wr = (typeof nd.radius === "number" && nd.radius > 20) ? nd.radius : 135;
-          const fr = Math.max(16, wr * worldToPx);
-          const dur = (typeof nd.duration === "number" && nd.duration > 0) ? nd.duration : 7;
-          const rem = typeof nd.time_left === "number" ? Math.max(0, nd.time_left - elapsedSec) : null;
-
-          const grad = ctx.createRadialGradient(nx, ny, fr * 0.12, nx, ny, fr);
-          grad.addColorStop(0, "rgba(255, 145, 42, 0.56)");
-          grad.addColorStop(1, "rgba(255, 62, 24, 0.18)");
-          ctx.fillStyle = grad;
-          ctx.strokeStyle = "rgba(255, 174, 62, 0.4)";
-          ctx.lineWidth = 1.5 / camZoom;
-          ctx.beginPath();
-          ctx.arc(nx, ny, fr, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke()} else if (!isFlying && (nt === "fire" || nt === "molotov" || nt === "incendiary")) {
           const dur = (typeof nd.duration === "number" && nd.duration > 0) ? nd.duration : 7;
           const rem = typeof nd.time_left === "number" ? Math.max(0, nd.time_left - elapsedSec) : null;
 
@@ -3494,25 +3376,6 @@ const rNum = current.round_num;
           }
 
           if (rem !== null) {
-            ctx.save();
-            ctx.translate(nx, ny);
-            if (camRot !== 0) ctx.rotate(-camRot);
-            ctx.fillStyle = "#fff1d6";
-            ctx.font = "800 " + (9.5 * invZ).toFixed(1) + "px Inter, system-ui, sans-serif";
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText(rem.toFixed(1) + "s", 0, 0);
-            ctx.restore();
-          };
-
-          if (rem !== null) {
-            const frac = Math.max(0, Math.min(1, rem / dur));
-            ctx.strokeStyle = "#ffb838";
-            ctx.lineWidth = 2.4 / camZoom;
-            ctx.beginPath();
-            ctx.arc(nx, ny, fr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
-            ctx.stroke();
-
             ctx.save();
             ctx.translate(nx, ny);
             if (camRot !== 0) ctx.rotate(-camRot);
@@ -3580,7 +3443,7 @@ const rNum = current.round_num;
         }
       }
 
-      const localZ = Array.isArray(cif (showDrops && Array.isArray(current.dropped_weapons) && current.dropped_weapons.length) {
+      if (showDrops && Array.isArray(current.dropped_weapons) && current.dropped_weapons.length) {
         const fs = 8.8 * invZ;
         ctx.font = "800 " + fs.toFixed(1) + "px Inter, system-ui, sans-serif";
         ctx.textAlign = "center";
@@ -3628,7 +3491,9 @@ const rNum = current.round_num;
           ctx.stroke();
           ctx.restore();
         }
-      }urrent.local_p) && current.local_p.length >= 3 ? current.local_p[2] : null;
+      }
+
+      const localZ = Array.isArray(current.local_p) && current.local_p.length >= 3 ? current.local_p[2] : null;
       const mode = labelModeEl.value;
 
       for (const sp of smoothPlayers.values()) {
@@ -3644,7 +3509,7 @@ const rNum = current.round_num;
         const baseR = avImg ? (p.self ? 13.5 : (isDuck ? 11.2 : 12.5)) : (p.self ? 10.5 : (isDuck ? 8.2 : 9.5));
         const r = baseR * invZ;
 
-        if (pinnedKey &&if (showNoise && p.noisy) {
+        if (showNoise && p.noisy) {
           const pulseN = (20 + ((nowMs / 16) % 24)) * invZ;
           const alphaN = Math.max(0.08, 0.48 - ((pulseN / invZ - 20) / 24) * 0.4);
           ctx.save();
@@ -3672,7 +3537,9 @@ const rNum = current.round_num;
           ctx.beginPath();
           ctx.arc(cx, cy, pr, 0, Math.PI * 2);
           ctx.stroke();
-        } pinnedKey === p._key) {
+        }
+
+        if (pinnedKey && pinnedKey === p._key) {
           const pingR = r + (6 + ((nowMs / 18) % 18)) * invZ;
           ctx.strokeStyle = "rgba(72, 229, 255, 0.85)";
           ctx.lineWidth = 2.2 * invZ;
@@ -3810,9 +3677,6 @@ const rNum = current.round_num;
         }
 
         let tagText = "";
-        if (mode === "name") tagText = String(p.name || "Player") + " [" + String(p.hp ?? 0) + "]";
-        else if (mode === "weapon" && primaryW) tagText = primaryW;
-        else if (mode === "hltv" && (isSniperlet tagText = "";
         const flLeft = typeof p.flash_left === "number" ? p.flash_left : 0;
         if (mode === "name") tagText = String(p.name || "Player") + " [" + String(p.hp ?? 0) + "]";
         else if (mode === "weapon" && primaryW) {
@@ -3822,8 +3686,6 @@ const rNum = current.round_num;
           else if (flLeft > 0.2) tagText = "FL " + flLeft.toFixed(1) + "s";
           else if (p.reloading) tagText = "RLD";
           else if (isSniper || p.scoped) tagText = primaryW || "ZOOM";
-        } || p.scoped || p.reloading)) {
-          tagText = p.reloading ? "RLD" : (primaryW || "ZOOM");
         }
 
         if (tagText) {
@@ -3867,19 +3729,7 @@ const rNum = current.round_num;
         ctx.restore();
       }
 
-      if (Array.isArray(current.bomb) && current.bomb.length >= 2) {
-        const [bx, by] = toCanvas(current.bomb[0], current.bomb[1], b, flipY, pad);
-        const pulse = (10 + Math.sin(nowMs / 150) * 5) * invZ;
-        ctx.strokeStyle = current.bomb_defusing ? "rgba(72, 229, 255, 0.92)" : "rgba(255, 196, 61, 0.88)";
-        ctx.lineWidth = 2.4 * invZ;
-        ctx.beginPath();
-        ctx.arc(bx, by, pulse, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.fillStyle = current.bomb_defusing ? "#48e5ff" : "#ffc43d";
-        ctx.beginPath();
-        ctx.arc(bx, by, 6.5 * invZ, 0, Math.PI * 2);
-        ctx.fill();if (current.bomb_planting && Array.isArray(current.bomb_planting.pos) && current.bomb_planting.pos.length >= 2 && !(Array.isArray(current.bomb) && current.bomb.length >= 2)) {
+      if (current.bomb_planting && Array.isArray(current.bomb_planting.pos) && current.bomb_planting.pos.length >= 2 && !(Array.isArray(current.bomb) && current.bomb.length >= 2)) {
         const [px, py] = toCanvas(current.bomb_planting.pos[0], current.bomb_planting.pos[1], b, flipY, pad);
         const pulseP = (12 + Math.sin(nowMs / 110) * 5) * invZ;
         ctx.strokeStyle = "rgba(255, 202, 87, 0.92)";
@@ -3938,16 +3788,6 @@ const rNum = current.round_num;
           c4Lbl = "DEF " + dRem.toFixed(1) + "s";
         }
         ctx.fillText(c4Lbl, 0, -12 * invZ);
-        ctx.restore();
-      }
-
-        ctx.save();
-        ctx.translate(bx, by);
-        if (camRot !== 0) ctx.rotate(-camRot);
-        ctx.fillStyle = "#ffc43d";
-        ctx.font = "800 " + (11 * invZ).toFixed(1) + "px Inter, system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("C4", 0, -12 * invZ);
         ctx.restore();
       }
 
@@ -4094,7 +3934,7 @@ const server = http.createServer(async (req, res) => {
       res.end("Map image unavailable");
       return;
     }
-   res.writeHead(200, {
+    res.writeHead(200, {
       "Content-Type": imgData.contentType,
       "Cache-Control": "public, max-age=86400",
     });
