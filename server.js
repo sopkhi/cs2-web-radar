@@ -280,6 +280,7 @@ function normalizeNadeType(raw) {
   return "unknown";
 }
 
+
 function processRoomNades(r, parsed) {
   const now = Date.now();
   const out = [];
@@ -317,7 +318,6 @@ function processRoomNades(r, parsed) {
     }
 
     items.push({
-      id: nd.items.push({
       id: nd.id ?? nd.ent_id ?? nd.index ?? null,
       type,
       pos,
@@ -325,12 +325,6 @@ function processRoomNades(r, parsed) {
       radius: pickNumber(nd.radius),
       time_left: pickNumber(nd.time_left, nd.left, nd.duration_left),
       points: Array.isArray(nd.points) ? nd.points.slice(0, 32) : null,
-    });id ?? nd.ent_id ?? nd.index ?? null,
-      type,
-      pos,
-      flying,
-      radius: pickNumber(nd.radius),
-      time_left: pickNumber(nd.time_left, nd.left, nd.duration_left),
     });
   }
 
@@ -436,20 +430,12 @@ function processRoomNades(r, parsed) {
       out.push({
         id: it.id ?? trackKey,
         type: it.type,
-        pos: it.pos,out.push({
-        id: it.id ?? trackKey,
-        type: it.type,
         pos: it.pos,
         flying: finalFlying,
         radius: it.radius,
         time_left: timeLeft,
         duration: tr.duration,
         points: it.points || null,
-      });
-        flying: finalFlying,
-        radius: it.radius,
-        time_left: timeLeft,
-        duration: tr.duration,
       });
     } else {
       out.push({
