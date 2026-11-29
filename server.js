@@ -1143,6 +1143,46 @@ const HTML_TEMPLATE = `<!doctype html>
     .pnum.enemy-mode { background: #ff5773; }
     .pnum.self { background: #4ff7a8; }
     .pnum.dead { background: #485670; color: #c7d2e6; }
+    .p-av-wrap {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .p-av {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+      background: #0b101b;
+      border: 2px solid #4fa8ff;
+    }
+    .p-av.ct { border-color: #4fa8ff; }
+    .p-av.t { border-color: #f5b544; }
+    .p-av.enemy-mode { border-color: #ff5773; }
+    .p-av.self { border-color: #4ff7a8; }
+    .p-av.dead { border-color: #485670; }
+    .p-av-badge {
+      position: absolute;
+      right: -3px;
+      bottom: -3px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      font-weight: 900;
+      color: #070b12;
+      border: 1.5px solid #0b101b;
+    }
+    .p-av-badge.ct { background: #4fa8ff; }
+    .p-av-badge.t { background: #f5b544; }
+    .p-av-badge.enemy-mode { background: #ff5773; }
+    .p-av-badge.self { background: #4ff7a8; }
+    .p-av-badge.dead { background: #485670; color: #c7d2e6; }
     .pname { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .kda { font-size: 10px; color: #8297bc; font-weight: 600; flex-shrink: 0; }
     .pmoney { font-weight: 800; font-size: 11px; color: #6ef7b2; white-space: nowrap; }
@@ -1208,6 +1248,7 @@ const HTML_TEMPLATE = `<!doctype html>
     <button id="followBtn" type="button">За мной</button>
     <button id="trailBtn" type="button" class="active">Следы</button>
     <button id="coneBtn" type="button" class="active">Конусы</button>
+    <button id="avatarBtn" type="button" class="active">Аватарки</button>
     <button id="soundBtn" type="button">Звук: Выкл</button>
     <button id="cleanBtn" type="button">Чистый</button>
     <button id="roomBtn" type="button">Комната: public</button>
@@ -1336,6 +1377,7 @@ const HTML_TEMPLATE = `<!doctype html>
         follow: "За мной",
         trails: "Следы",
         cones: "Конусы",
+        avatars: "Аватарки",
         soundOn: "Звук: Вкл",
         soundOff: "Звук: Выкл",
         clean: "Чистый",
@@ -1408,6 +1450,7 @@ const HTML_TEMPLATE = `<!doctype html>
         follow: "Follow",
         trails: "Trails",
         cones: "FOV",
+        avatars: "Avatars",
         soundOn: "Sound: On",
         soundOff: "Sound: Off",
         clean: "Clean",
@@ -1484,6 +1527,7 @@ const HTML_TEMPLATE = `<!doctype html>
     const followBtn = document.getElementById("followBtn");
     const trailBtn = document.getElementById("trailBtn");
     const coneBtn = document.getElementById("coneBtn");
+    const avatarBtn = document.getElementById("avatarBtn");
     const soundBtn = document.getElementById("soundBtn");
     const cleanBtn = document.getElementById("cleanBtn");
     const exitCleanBtn = document.getElementById("exitCleanBtn");
@@ -1609,6 +1653,7 @@ const HTML_TEMPLATE = `<!doctype html>
     let lastFrameMs = 0;
     let manualFlipY = null;
     let showCones = true;
+    let showAvatars = true;
     let showTrails = true;
     let showMapBg = true;
     let showSites = true;
@@ -1649,6 +1694,7 @@ const HTML_TEMPLATE = `<!doctype html>
     const deathMarks = new Map();
     const prevAlive = new Map();
     const loadedImages = new Map();
+    const loadedAvatars = new Map();
     const slotMap = new Map();
 
     const LOGICAL_SIZE = 840;
@@ -1716,6 +1762,7 @@ const HTML_TEMPLATE = `<!doctype html>
       followBtn.textContent = tr("follow");
       trailBtn.textContent = tr("trails");
       coneBtn.textContent = tr("cones");
+      avatarBtn.textContent = tr("avatars");
       soundBtn.textContent = soundEnabled ? tr("soundOn") : tr("soundOff");
       cleanBtn.textContent = tr("clean");
       tuneBtn.textContent = tr("tune");
@@ -2050,6 +2097,49 @@ const HTML_TEMPLATE = `<!doctype html>
       showCones = !showCones;
       coneBtn.classList.toggle("active", showCones);
     });
+
+    avatarBtn.addEventListener("click", () => {
+      showAvatars = !showAvatars;
+      avatarBtn.classList.toggle("active", showAvatars);
+      lastCtHtml = "";
+      lastTHtml = "";
+      updateSidebar();
+    });
+
+    function isValidSteamId(raw) {
+      const s = String(raw || "").trim();
+      if (s.length !== 17 || !s.startsWith("7656")) return false;
+      for (let i = 0; i < s.length; i++) {
+        const c = s.charCodeAt(i);
+        if (c < 48 || c > 57) return false;
+      }
+      return true;
+    }
+
+    function ensureAvatarImage(steamId) {
+      if (!isValidSteamId(steamId)) return null;
+      const sid = String(steamId).trim();
+      const existing = loadedAvatars.get(sid);
+      if (existing) {
+        return existing.status === "ok" ? existing.img : null;
+      }
+      const entry = { status: "loading", img: null };
+      loadedAvatars.set(sid, entry);
+      const img = new Image();
+      img.onload = () => {
+        entry.status = "ok";
+        entry.img = img;
+        lastCtHtml = "";
+        lastTHtml = "";
+        updateSidebar();
+      };
+      img.onerror = () => {
+        entry.status = "err";
+        entry.img = null;
+      };
+      img.src = "/avatar/" + sid;
+      return null;
+    }
 
     bgBtn.addEventListener("click", () => {
       showMapBg = !showMapBg;
@@ -2448,12 +2538,21 @@ const HTML_TEMPLATE = `<!doctype html>
         if (alive && (p.ducking || p.crouching)) badges += '<span class="gtag duck">DUCK</span>';
         if (!alive) badges += '<span class="gtag">DEAD</span>';
 
+       const avReady = showAvatars && ensureAvatarImage(p.steam_id);
+        const avCls = alive ? col.cls : "dead";
+        const idIconHtml = avReady
+          ? '<span class="p-av-wrap">' +
+              '<img class="p-av ' + avCls + '" src="/avatar/' + escapeHtml(String(p.steam_id).trim()) + '" alt="" />' +
+              '<span class="p-av-badge ' + avCls + '">' + (alive ? p._num : "✕") + '</span>' +
+            '</span>'
+          : '<span class="pnum ' + avCls + '">' + (alive ? p._num : "✕") + '</span>';
+
         const pinCls = (pinnedKey && pinnedKey === p._key) ? " pinned" : "";
         html +=
           '<div class="pitem ' + col.cls + (alive ? "" : " dead") + pinCls + '" data-key="' + escapeHtml(p._key) + '">' +
             '<div class="prow">' +
               '<div class="p-id-wrap">' +
-                '<span class="pnum ' + (alive ? col.cls : "dead") + '">' + (alive ? p._num : "✕") + '</span>' +
+                idIconHtml +
                 '<span class="pname">' + escapeHtml(p.name || "Player") + hTag + '</span>' +
                 kdaHtml +
               '</div>' +
@@ -3134,7 +3233,9 @@ const HTML_TEMPLATE = `<!doctype html>
         const primaryW = weapons[0] || String(p.weapon || "");
         const isSniper = SNIPERS.has(primaryW) || SNIPERS.has(String(p.weapon || ""));
         const isDuck = Boolean(p.ducking || p.crouching);
-        const r = (p.self ? 10.5 : (isDuck ? 8.2 : 9.5)) * invZ;
+        const avImg = showAvatars ? ensureAvatarImage(p.steam_id) : null;
+        const baseR = avImg ? (p.self ? 13.5 : (isDuck ? 11.2 : 12.5)) : (p.self ? 10.5 : (isDuck ? 8.2 : 9.5));
+        const r = baseR * invZ;
 
         if (pinnedKey && pinnedKey === p._key) {
           const pingR = r + (6 + ((nowMs / 18) % 18)) * invZ;
@@ -3197,19 +3298,31 @@ const HTML_TEMPLATE = `<!doctype html>
 
         ctx.fillStyle = "#0a0f1a";
         ctx.beginPath();
-        ctx.arc(cx, cy, r + 1.4 * invZ, 0, Math.PI * 2);
+        ctx.arc(cx, cy, r + (avImg ? 2.0 : 1.4) * invZ, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = col.fill;
         ctx.beginPath();
-        ctx.arc(cx, cy, r * 0.84, 0, Math.PI * 2);
+        ctx.arc(cx, cy, avImg ? (r + 0.6 * invZ) : (r * 0.84), 0, Math.PI * 2);
         ctx.fill();
+
+        if (avImg) {
+          const avR = r * 0.78;
+          ctx.save();
+          ctx.translate(cx, cy);
+          if (camRot !== 0) ctx.rotate(-camRot);
+          ctx.beginPath();
+          ctx.arc(0, 0, avR, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(avImg, -avR, -avR, avR * 2, avR * 2);
+          ctx.restore();
+        }
 
         const hpFrac = Math.max(0, Math.min(1, (Number(p.hp) || 0) / 100));
         ctx.strokeStyle = p.self ? "#4ff7a8" : (hpFrac > 0.35 ? "#ffffff" : "#ff4d6d");
-        ctx.lineWidth = 2.1 * invZ;
+        ctx.lineWidth = (avImg ? 1.8 : 2.1) * invZ;
         ctx.beginPath();
-        ctx.arc(cx, cy, r + 0.3 * invZ, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * hpFrac);
+        ctx.arc(cx, cy, r + (avImg ? 1.4 : 0.3) * invZ, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * hpFrac);
         ctx.stroke();
 
         if (p.c4) {
@@ -3225,11 +3338,29 @@ const HTML_TEMPLATE = `<!doctype html>
 
         const num = slotMap.get(p._key) || "";
         if (mode !== "off") {
-          ctx.fillStyle = "#070b12";
-          ctx.font = "800 " + (9.5 * invZ).toFixed(1) + "px Inter, system-ui, sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(String(num), 0, 0.5 * invZ);
+          if (avImg) {
+            const bx = r * 0.72;
+            const by = r * 0.72;
+            ctx.fillStyle = "#070b12";
+            ctx.beginPath();
+            ctx.arc(bx, by, 5.5 * invZ, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = col.fill;
+            ctx.beginPath();
+            ctx.arc(bx, by, 4.6 * invZ, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#070b12";
+            ctx.font = "900 " + (7.6 * invZ).toFixed(1) + "px Inter, system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(String(num), bx, by + 0.4 * invZ);
+          } else {
+            ctx.fillStyle = "#070b12";
+            ctx.font = "800 " + (9.5 * invZ).toFixed(1) + "px Inter, system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(String(num), 0, 0.5 * invZ);
+          }
         }
 
         if (!p.self && localZ !== null) {
