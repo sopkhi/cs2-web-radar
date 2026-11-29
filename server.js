@@ -8,26 +8,28 @@ const TOKEN = (process.env.RADAR_TOKEN || "").trim();
 const MAPS_DIR = path.join(__dirname, "maps");
 
 const MAP_BOUNDS = {
-  de_mirage:   { minX: -3230, maxX: 1890, minY: -3407, maxY: 1713, flipY: false },
-  de_dust2:    { minX: -2476, maxX: 2030, minY: -1267, maxY: 3239, flipY: false },
-  de_inferno:  { minX: -2087, maxX: 2931, minY: -1148, maxY: 3870, flipY: false },
-  de_nuke:     { minX: -3453, maxX: 3715, minY: -4281, maxY: 2887, flipY: false },
-  de_overpass: { minX: -4831, maxX: 494,  minY: -3544, maxY: 1781, flipY: false },
-  de_ancient:  { minX: -2953, maxX: 2167, minY: -2956, maxY: 2164, flipY: false },
-  de_anubis:   { minX: -2796, maxX: 2549, minY: -2017, maxY: 3328, flipY: false },
-  de_vertigo:  { minX: -3168, maxX: 928,  minY: -2334, maxY: 1762, flipY: false },
-  de_train:    { minX: -2477, maxX: 2336, minY: -2421, maxY: 2392, flipY: false },
-  de_cache:    { minX: -2000, maxX: 3632, minY: -2382, maxY: 3250, flipY: false },
+  de_mirage:   { minX: -3230, maxX: 1890, minY: -3407, maxY: 1713, flipY: false, sites: { A: [-520, -1950], B: [-2020, 320] } },
+  de_dust2:    { minX: -2476, maxX: 2030, minY: -1267, maxY: 3239, flipY: false, sites: { A: [1150, 2520], B: [-1580, 2550] } },
+  de_inferno:  { minX: -2087, maxX: 2931, minY: -1148, maxY: 3870, flipY: false, sites: { A: [2040, 420], B: [480, 2680] } },
+  de_nuke:     { minX: -3453, maxX: 3715, minY: -4281, maxY: 2887, flipY: false, lowerZ: -495, sites: { A: [640, -960], B: [640, -960] } },
+  de_overpass: { minX: -4831, maxX: 494,  minY: -3544, maxY: 1781, flipY: false, sites: { A: [-2320, 740], B: [-1060, 120] } },
+  de_ancient:  { minX: -2953, maxX: 2167, minY: -2956, maxY: 2164, flipY: false, sites: { A: [-1440, 800], B: [900, 620] } },
+  de_anubis:   { minX: -2796, maxX: 2549, minY: -2017, maxY: 3328, flipY: false, sites: { A: [1100, 1520], B: [-1460, 1020] } },
+  de_vertigo:  { minX: -3168, maxX: 928,  minY: -2334, maxY: 1762, flipY: false, lowerZ: 11700, sites: { A: [-1260, -960], B: [-2060, 360] } },
+  de_train:    { minX: -2308, maxX: 1872, minY: -2102, maxY: 2078, flipY: false, sites: { A: [520, -240], B: [-280, -1420] } },
+  de_cache:    { minX: -2000, maxX: 3632, minY: -2382, maxY: 3250, flipY: false, sites: { A: [140, 1480], B: [120, -1250] } },
   cs_office:   { minX: -1838, maxX: 2360, minY: -2340, maxY: 1858, flipY: false },
   cs_italy:    { minX: -2647, maxX: 2063, minY: -2118, maxY: 2592, flipY: false },
 };
 
 const REMOTE_MAP_SOURCES = [
-  (m) => "https://raw.githubusercontent.com/akiver/cs-demo-manager/main/static/images/maps/cs2/" + m + "/radar.png",
-  (m) => "https://raw.githubusercontent.com/pnxenopoulos/awpy/main/awpy/data/map/" + m + ".png",
-  (m) => "https://raw.githubusercontent.com/boltgolt/boltobserv/master/src/maps/" + m + "/radar.png",
-  (m) => "https://cdn.jsdelivr.net/gh/boltgolt/boltobserv@master/src/maps/" + m + "/radar.png",
-  (m) => "https://raw.githubusercontent.com/akiver/cs-demo-manager/main/static/images/maps/csgo/" + m + "/radar.png",
+  (m, lower) => "https://raw.githubusercontent.com/ghostcap-gaming/cs2-map-images/main/cs2/radars/" + m + (lower ? "_lower" : "") + "_radar_psd.png",
+  (m, lower) => "https://raw.githubusercontent.com/akiver/cs-demo-manager/main/static/images/maps/cs2/" + m + (lower ? "/radar_lower.png" : "/radar.png"),
+  (m, lower) => "https://cdn.jsdelivr.net/gh/akiver/cs-demo-manager@main/static/images/maps/cs2/" + m + (lower ? "/radar_lower.png" : "/radar.png"),
+  (m, lower) => "https://raw.githubusercontent.com/boltgolt/boltobserv/master/src/maps/" + m + (lower ? "/radar_lower.png" : "/radar.png"),
+  (m, lower) => "https://cdn.jsdelivr.net/gh/boltgolt/boltobserv@master/src/maps/" + m + (lower ? "/radar_lower.png" : "/radar.png"),
+  (m, lower) => "https://raw.githubusercontent.com/pnxenopoulos/awpy/main/awpy/data/map/" + m + (lower ? "_lower.png" : ".png"),
+  (m, lower) => "https://raw.githubusercontent.com/akiver/cs-demo-manager/main/static/images/maps/csgo/" + m + (lower ? "/radar_lower.png" : "/radar.png"),
 ];
 
 const mapCache = new Map();
@@ -37,6 +39,7 @@ let latest = {
   map: "-",
   time: 0,
   uid: 0,
+  local_team: 0,
   local_p: null,
   yaw: 0,
   players: [],
@@ -86,7 +89,7 @@ function fetchBinary(url, redirectsLeft) {
     const req = mod.get(
       url,
       {
-        headers: { "User-Agent": "cs2-web-radar/2.0" },
+        headers: { "User-Agent": "cs2-web-radar/3.0" },
         timeout: 7000,
       },
       (res) => {
@@ -111,7 +114,7 @@ function fetchBinary(url, redirectsLeft) {
         let total = 0;
         res.on("data", (c) => {
           total += c.length;
-          if (total > 8 * 1024 * 1024) {
+          if (total > 10 * 1024 * 1024) {
             req.destroy();
             resolve(null);
             return;
@@ -139,7 +142,7 @@ function fetchBinary(url, redirectsLeft) {
   });
 }
 
-function readLocalMap(mapName) {
+function readLocalMap(cacheKey) {
   const exts = [
     [".png", "image/png"],
     [".jpg", "image/jpeg"],
@@ -147,7 +150,7 @@ function readLocalMap(mapName) {
     [".webp", "image/webp"],
   ];
   for (const [ext, ct] of exts) {
-    const filePath = path.join(MAPS_DIR, mapName + ext);
+    const filePath = path.join(MAPS_DIR, cacheKey + ext);
     try {
       if (fs.existsSync(filePath)) {
         return { buf: fs.readFileSync(filePath), contentType: ct };
@@ -157,37 +160,38 @@ function readLocalMap(mapName) {
   return null;
 }
 
-async function resolveMapImage(mapName) {
-  const local = readLocalMap(mapName);
+async function resolveMapImage(baseMap, isLower) {
+  const cacheKey = isLower ? (baseMap + "_lower") : baseMap;
+  const local = readLocalMap(cacheKey);
   if (local) return local;
 
-  const cached = mapCache.get(mapName);
+  const cached = mapCache.get(cacheKey);
   if (cached) {
     if (cached.ok) return cached.data;
     if (Date.now() - cached.at < 300000) return null;
   }
 
-  if (mapInFlight.has(mapName)) {
-    return mapInFlight.get(mapName);
+  if (mapInFlight.has(cacheKey)) {
+    return mapInFlight.get(cacheKey);
   }
 
   const job = (async () => {
     for (const makeUrl of REMOTE_MAP_SOURCES) {
-      const result = await fetchBinary(makeUrl(mapName), 3);
+      const result = await fetchBinary(makeUrl(baseMap, isLower), 3);
       if (result) {
-        mapCache.set(mapName, { ok: true, data: result, at: Date.now() });
+        mapCache.set(cacheKey, { ok: true, data: result, at: Date.now() });
         return result;
       }
     }
-    mapCache.set(mapName, { ok: false, data: null, at: Date.now() });
+    mapCache.set(cacheKey, { ok: false, data: null, at: Date.now() });
     return null;
   })();
 
-  mapInFlight.set(mapName, job);
+  mapInFlight.set(cacheKey, job);
   try {
     return await job;
   } finally {
-    mapInFlight.delete(mapName);
+    mapInFlight.delete(cacheKey);
   }
 }
 
@@ -201,34 +205,50 @@ const HTML_TEMPLATE = `<!doctype html>
     * { box-sizing: border-box; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body {
       margin: 0;
-      background: radial-gradient(circle at 50% 0%, #141e33 0%, #080b11 68%);
+      background: radial-gradient(circle at 50% 0%, #131f35 0%, #070a10 70%);
       color: #e6eefb;
       min-height: 100vh;
-      padding: 14px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
-    .bar {
+    .bar, .tune-bar {
       width: 100%;
-      max-width: 1220px;
+      max-width: 1280px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px 12px;
-      padding: 10px 14px;
-      background: rgba(14, 19, 30, 0.94);
-      border: 1px solid #24314c;
+      gap: 8px 10px;
+      padding: 9px 14px;
+      background: rgba(13, 18, 29, 0.94);
+      border: 1px solid #24324e;
       border-radius: 12px;
       box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
-      font-size: 13px;
+      font-size: 12px;
+    }
+    .tune-bar { display: none; padding: 8px 14px; gap: 10px 16px; }
+    .tune-bar.show { display: flex; }
+    .tune-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #a9bde0;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .tune-item input[type="range"] {
+      width: 92px;
+      accent-color: #48e5ff;
+      cursor: pointer;
     }
     .brand {
       font-weight: 800;
       letter-spacing: 0.08em;
       color: #48e5ff;
-      text-shadow: 0 0 12px rgba(72, 229, 255, 0.4);
+      text-shadow: 0 0 12px rgba(72, 229, 255, 0.45);
+      font-size: 13px;
     }
     .sep { width: 1px; height: 18px; background: #263350; }
     select, button {
@@ -236,7 +256,7 @@ const HTML_TEMPLATE = `<!doctype html>
       color: #e6eefb;
       border: 1px solid #2d3d5e;
       border-radius: 7px;
-      padding: 5px 10px;
+      padding: 5px 9px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
@@ -249,7 +269,7 @@ const HTML_TEMPLATE = `<!doctype html>
     button.active {
       border-color: #48e5ff;
       color: #48e5ff;
-      background: rgba(72, 229, 255, 0.1);
+      background: rgba(72, 229, 255, 0.12);
     }
     .pill {
       padding: 3px 9px;
@@ -258,80 +278,56 @@ const HTML_TEMPLATE = `<!doctype html>
       border: 1px solid #2a3958;
       font-weight: 600;
       font-size: 11px;
-      letter-spacing: 0.02em;
     }
     .ok { color: #4ff7a8; border-color: rgba(79, 247, 168, 0.4); }
     .warn { color: #ffca57; border-color: rgba(255, 202, 87, 0.4); }
     .err { color: #ff647c; border-color: rgba(255, 100, 124, 0.4); }
     .c4bar-wrap {
       width: 100%;
-      max-width: 1220px;
+      max-width: 1280px;
       display: none;
       align-items: center;
       gap: 12px;
-      padding: 9px 14px;
-      background: rgba(34, 21, 14, 0.92);
-      border: 1px solid rgba(255, 184, 56, 0.55);
+      padding: 8px 14px;
+      background: rgba(34, 21, 14, 0.94);
+      border: 1px solid rgba(255, 184, 56, 0.6);
       border-radius: 10px;
-      box-shadow: 0 0 22px rgba(255, 174, 43, 0.18);
+      box-shadow: 0 0 22px rgba(255, 174, 43, 0.2);
     }
     .c4bar-wrap.show { display: flex; }
-    .c4-tag {
-      font-weight: 800;
-      font-size: 12px;
-      letter-spacing: 0.06em;
-      color: #ffca57;
-      white-space: nowrap;
-    }
-    .c4-track {
-      flex: 1;
-      height: 8px;
-      background: #231813;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    .c4-fill {
-      height: 100%;
-      width: 100%;
-      background: linear-gradient(90deg, #ff5773, #ffb838);
-      transition: width 0.1s linear;
-    }
-    .c4-time {
-      font-weight: 800;
-      font-size: 14px;
-      min-width: 58px;
-      text-align: right;
-      color: #fff;
-    }
+    .c4-tag { font-weight: 800; font-size: 12px; letter-spacing: 0.06em; color: #ffca57; white-space: nowrap; }
+    .c4-track { flex: 1; height: 8px; background: #231813; border-radius: 999px; overflow: hidden; }
+    .c4-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff5773, #ffb838); transition: width 0.1s linear; }
+    .c4-time { font-weight: 800; font-size: 14px; min-width: 58px; text-align: right; color: #fff; }
     .layout {
       width: 100%;
-      max-width: 1220px;
+      max-width: 1280px;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 360px;
-      gap: 14px;
+      grid-template-columns: minmax(0, 1fr) 390px;
+      gap: 12px;
       align-items: start;
     }
-    @media (max-width: 1020px) {
+    @media (max-width: 1060px) {
       .layout { grid-template-columns: 1fr; }
     }
     .stage {
       position: relative;
-      background: rgba(11, 15, 24, 0.96);
-      border: 1px solid #24314c;
+      background: rgba(10, 14, 22, 0.98);
+      border: 1px solid #24324e;
       border-radius: 14px;
-      padding: 10px;
+      padding: 8px;
       display: flex;
       justify-content: center;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
       overflow: hidden;
     }
     canvas {
       width: 100%;
-      max-width: 800px;
+      max-width: 840px;
       height: auto;
       aspect-ratio: 1 / 1;
       display: block;
-      background: #0b0f19;
+      background: #090d16;
       border-radius: 10px;
       cursor: grab;
       touch-action: none;
@@ -339,102 +335,94 @@ const HTML_TEMPLATE = `<!doctype html>
     canvas:active { cursor: grabbing; }
     .stage-hint {
       position: absolute;
-      left: 18px;
-      bottom: 18px;
+      left: 16px;
+      bottom: 16px;
       padding: 4px 8px;
       border-radius: 6px;
-      background: rgba(9, 13, 21, 0.72);
-      border: 1px solid rgba(56, 76, 114, 0.45);
+      background: rgba(8, 12, 20, 0.78);
+      border: 1px solid rgba(56, 76, 114, 0.48);
       font-size: 11px;
-      color: #8ea4c9;
+      color: #93abd1;
       pointer-events: none;
     }
     .sidebar {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
     .scorecard {
-      background: rgba(14, 19, 30, 0.94);
-      border: 1px solid #24314c;
+      background: rgba(13, 18, 29, 0.94);
+      border: 1px solid #24324e;
       border-radius: 12px;
       padding: 10px 14px;
-      display: flex;
-      justify-content: space-between;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
       align-items: center;
+      gap: 8px;
     }
-    .sc-side {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .sc-side.right { align-items: flex-end; }
-    .sc-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #8398bd; }
-    .sc-num { font-size: 20px; font-weight: 800; line-height: 1.1; }
-    .sc-ally { color: #48b8ff; }
-    .sc-enemy { color: #ff5773; }
+    .sc-side { display: flex; flex-direction: column; gap: 2px; }
+    .sc-side.right { align-items: flex-end; text-align: right; }
+    .sc-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
+    .sc-label.ct { color: #5eb8ff; }
+    .sc-label.t { color: #f5b947; }
+    .sc-num { font-size: 22px; font-weight: 800; line-height: 1.05; }
+    .sc-ct { color: #5eb8ff; }
+    .sc-t { color: #f5b947; }
     .sc-bank { font-size: 11px; font-weight: 700; color: #67f2b0; }
-    .sc-vs { font-size: 12px; font-weight: 800; color: #617496; letter-spacing: 0.1em; }
+    .sc-vs { font-size: 11px; font-weight: 800; color: #617496; letter-spacing: 0.1em; text-align: center; }
     .team-box {
-      background: rgba(14, 19, 30, 0.94);
-      border: 1px solid #24314c;
+      background: rgba(13, 18, 29, 0.94);
+      border: 1px solid #24324e;
       border-radius: 12px;
       padding: 10px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
     }
+    .team-box.ct { border-top: 2px solid #4fa8ff; }
+    .team-box.t { border-top: 2px solid #f5b544; }
     .team-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #8fa6cc;
       padding: 0 2px;
     }
-    .team-head .buy-badge {
+    .team-head.ct { color: #6cc0ff; }
+    .team-head.t { color: #f7c259; }
+    .buy-badge {
       padding: 2px 7px;
       border-radius: 999px;
       font-size: 10px;
       background: #172136;
       border: 1px solid #2c3e61;
-      color: #cfdcf2;
+      color: #d4e2f7;
     }
-    .plist {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
+    .plist { display: flex; flex-direction: column; gap: 6px; }
     .pitem {
-      background: #101624;
-      border: 1px solid #202c44;
+      background: #0f1523;
+      border: 1px solid #1f2b42;
       border-radius: 9px;
       padding: 7px 9px;
       display: flex;
       flex-direction: column;
       gap: 5px;
       font-size: 12px;
-      transition: opacity 0.15s;
+      cursor: pointer;
+      transition: border-color 0.14s, background 0.14s, opacity 0.14s;
     }
-    .pitem.enemy { border-left: 3px solid #ff5773; }
-    .pitem.team { border-left: 3px solid #48b8ff; }
-    .pitem.self { border-left: 3px solid #4ff7a8; background: rgba(20, 40, 38, 0.55); }
-    .pitem.dead { opacity: 0.42; filter: grayscale(0.65); }
-    .prow {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-    }
-    .p-id-wrap {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
-    }
+    .pitem:hover { border-color: #48e5ff; background: #141d30; }
+    .pitem.pinned { border-color: #48e5ff; box-shadow: 0 0 0 1px rgba(72, 229, 255, 0.45); }
+    .pitem.ct { border-left: 3px solid #4fa8ff; }
+    .pitem.t { border-left: 3px solid #f5b544; }
+    .pitem.enemy-mode { border-left: 3px solid #ff5773; }
+    .pitem.self { border-left: 3px solid #4ff7a8; background: rgba(19, 39, 37, 0.52); }
+    .pitem.dead { opacity: 0.4; filter: grayscale(0.6); }
+    .prow { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .p-id-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
     .pnum {
       width: 18px;
       height: 18px;
@@ -447,48 +435,35 @@ const HTML_TEMPLATE = `<!doctype html>
       color: #080c14;
       flex-shrink: 0;
     }
+    .pnum.ct { background: #4fa8ff; }
+    .pnum.t { background: #f5b544; }
+    .pnum.enemy-mode { background: #ff5773; }
     .pnum.self { background: #4ff7a8; }
-    .pnum.team { background: #48b8ff; }
-    .pnum.enemy { background: #ff5773; }
     .pnum.dead { background: #485670; color: #c7d2e6; }
-    .pname {
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .pmoney {
-      font-weight: 700;
-      font-size: 11px;
-      color: #6ef7b2;
-      white-space: nowrap;
-    }
+    .pname { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kda { font-size: 10px; color: #8297bc; font-weight: 600; flex-shrink: 0; }
+    .pmoney { font-weight: 800; font-size: 11px; color: #6ef7b2; white-space: nowrap; }
+    .pmoney.est { color: #c7b47c; font-weight: 700; }
     .pmoney.hidden { color: #7e92b5; font-weight: 600; }
-    .pmeta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      font-size: 11px;
-    }
-    .badges {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-wrap: wrap;
-    }
+    .pmeta { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; }
+    .badges { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
     .wtag {
       padding: 1px 6px;
       border-radius: 5px;
-      background: #1b253b;
-      border: 1px solid #304166;
-      color: #dbe8ff;
+      background: #1a243a;
+      border: 1px solid #2e4066;
+      color: #cad9f5;
       font-weight: 700;
       font-size: 10px;
     }
+    .wtag.held {
+      background: rgba(72, 229, 255, 0.14);
+      border-color: rgba(72, 229, 255, 0.6);
+      color: #e9f9ff;
+    }
     .wtag.awp {
-      background: rgba(255, 198, 66, 0.16);
-      border-color: rgba(255, 198, 66, 0.65);
+      background: rgba(255, 198, 66, 0.18);
+      border-color: rgba(255, 198, 66, 0.72);
       color: #ffd36b;
     }
     .gtag {
@@ -499,26 +474,12 @@ const HTML_TEMPLATE = `<!doctype html>
       font-weight: 700;
       font-size: 10px;
     }
-    .gtag.kit { color: #48e5ff; background: rgba(72, 229, 255, 0.12); }
-    .gtag.c4 { color: #ffca57; background: rgba(255, 202, 87, 0.16); }
+    .gtag.kit { color: #48e5ff; background: rgba(72, 229, 255, 0.14); }
+    .gtag.c4 { color: #ffca57; background: rgba(255, 202, 87, 0.18); }
     .hpnum { font-weight: 700; font-size: 11px; color: #dce7fa; white-space: nowrap; }
-    .hpbar {
-      width: 100%;
-      height: 4px;
-      background: #1b2438;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    .hpfill {
-      height: 100%;
-      border-radius: 999px;
-      transition: width 0.14s linear;
-    }
-    .empty {
-      color: #6c80a3;
-      font-size: 12px;
-      padding: 6px 2px;
-    }
+    .hpbar { width: 100%; height: 4px; background: #1b2438; border-radius: 999px; overflow: hidden; }
+    .hpfill { height: 100%; border-radius: 999px; transition: width 0.14s linear; }
+    .empty { color: #6c80a3; font-size: 12px; padding: 6px 2px; }
   </style>
 </head>
 <body>
@@ -548,16 +509,29 @@ const HTML_TEMPLATE = `<!doctype html>
       <option value="name">Метки: Ники</option>
       <option value="off">Метки: Выкл.</option>
     </select>
+    <button id="colorBtn" type="button" class="active">Цвета: CT/T</button>
+    <button id="floorBtn" type="button" style="display:none">Этаж: Авто</button>
+    <button id="sitesBtn" type="button" class="active">Точки A/B</button>
     <button id="followBtn" type="button">За мной</button>
     <button id="trailBtn" type="button" class="active">Следы</button>
     <button id="coneBtn" type="button" class="active">Конусы</button>
-    <button id="bgBtn" type="button" class="active">Карта</button>
-    <button id="flipBtn" type="button">Ось Y</button>
+    <button id="tuneBtn" type="button">Настройки карты</button>
     <button id="uploadBtn" type="button">PNG</button>
     <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
     <span class="pill warn" id="imgStat">Фон: -</span>
     <span class="pill warn" id="age">нет данных</span>
     <span class="pill warn" id="conn">Подключение...</span>
+  </div>
+
+  <div class="tune-bar" id="tuneBar">
+    <label class="tune-item">Яркость <input id="brightSlider" type="range" min="40" max="150" value="95" /></label>
+    <label class="tune-item">Контраст <input id="contrastSlider" type="range" min="70" max="160" value="112" /></label>
+    <label class="tune-item">Размер иконок <input id="sizeSlider" type="range" min="70" max="145" value="100" /></label>
+    <label class="tune-item">Сдвиг X <input id="offXSlider" type="range" min="-60" max="60" value="0" /></label>
+    <label class="tune-item">Сдвиг Y <input id="offYSlider" type="range" min="-60" max="60" value="0" /></label>
+    <button id="bgBtn" type="button" class="active">Фон карты</button>
+    <button id="flipBtn" type="button">Инверт Y</button>
+    <button id="resetTuneBtn" type="button">Сброс</button>
   </div>
 
   <div class="c4bar-wrap" id="c4Bar">
@@ -568,41 +542,41 @@ const HTML_TEMPLATE = `<!doctype html>
 
   <div class="layout">
     <div class="stage">
-      <canvas id="radar" width="800" height="800"></canvas>
-      <div class="stage-hint" id="zoomHint">Колесо: зум · ЛКМ: сдвиг · 2x клик: сброс</div>
+      <canvas id="radar" width="840" height="840"></canvas>
+      <div class="stage-hint" id="zoomHint">Колесо: зум · ЛКМ: сдвиг · Клик по игроку: подсветка</div>
     </div>
 
     <div class="sidebar">
       <div class="scorecard">
         <div class="sc-side">
-          <span class="sc-label">Союзники</span>
-          <span class="sc-num sc-ally" id="allyAlive">0</span>
-          <span class="sc-bank" id="allyBank">$0</span>
+          <span class="sc-label ct" id="leftTitle">СПЕЦНАЗ (CT)</span>
+          <span class="sc-num sc-ct" id="ctAlive">0</span>
+          <span class="sc-bank" id="ctBank">$0</span>
         </div>
         <span class="sc-vs">ALIVE</span>
         <div class="sc-side right">
-          <span class="sc-label">Противники</span>
-          <span class="sc-num sc-enemy" id="enemyAlive">0</span>
-          <span class="sc-bank" id="enemyBank">Бай: -</span>
+          <span class="sc-label t" id="rightTitle">ТЕРРОРИСТЫ (T)</span>
+          <span class="sc-num sc-t" id="tAlive">0</span>
+          <span class="sc-bank" id="tBank">$0</span>
         </div>
       </div>
 
-      <div class="team-box">
-        <div class="team-head">
-          <span>Противники</span>
-          <span class="buy-badge" id="enemyBuy">-</span>
+      <div class="team-box ct">
+        <div class="team-head ct">
+          <span id="ctHead">СПЕЦНАЗ (CT)</span>
+          <span class="buy-badge" id="ctBuy">-</span>
         </div>
-        <div class="plist" id="enemyList">
+        <div class="plist" id="ctList">
           <div class="empty">Ожидание данных...</div>
         </div>
       </div>
 
-      <div class="team-box">
-        <div class="team-head">
-          <span>Союзники</span>
-          <span class="buy-badge" id="allyBuy">-</span>
+      <div class="team-box t">
+        <div class="team-head t">
+          <span id="tHead">ТЕРРОРИСТЫ (T)</span>
+          <span class="buy-badge" id="tBuy">-</span>
         </div>
-        <div class="plist" id="allyList">
+        <div class="plist" id="tList">
           <div class="empty">Ожидание данных...</div>
         </div>
       </div>
@@ -615,39 +589,58 @@ const HTML_TEMPLATE = `<!doctype html>
     const mapEl = document.getElementById("map");
     const profileEl = document.getElementById("mapProfile");
     const labelModeEl = document.getElementById("labelMode");
+    const colorBtn = document.getElementById("colorBtn");
+    const floorBtn = document.getElementById("floorBtn");
+    const sitesBtn = document.getElementById("sitesBtn");
     const followBtn = document.getElementById("followBtn");
     const trailBtn = document.getElementById("trailBtn");
     const coneBtn = document.getElementById("coneBtn");
+    const tuneBtn = document.getElementById("tuneBtn");
+    const tuneBar = document.getElementById("tuneBar");
     const bgBtn = document.getElementById("bgBtn");
     const flipBtn = document.getElementById("flipBtn");
+    const resetTuneBtn = document.getElementById("resetTuneBtn");
+    const brightSlider = document.getElementById("brightSlider");
+    const contrastSlider = document.getElementById("contrastSlider");
+    const sizeSlider = document.getElementById("sizeSlider");
+    const offXSlider = document.getElementById("offXSlider");
+    const offYSlider = document.getElementById("offYSlider");
     const uploadBtn = document.getElementById("uploadBtn");
     const fileInput = document.getElementById("fileInput");
     const imgStatEl = document.getElementById("imgStat");
     const ageEl = document.getElementById("age");
     const connEl = document.getElementById("conn");
     const zoomHintEl = document.getElementById("zoomHint");
-    const allyAliveEl = document.getElementById("allyAlive");
-    const enemyAliveEl = document.getElementById("enemyAlive");
-    const allyBankEl = document.getElementById("allyBank");
-    const enemyBankEl = document.getElementById("enemyBank");
-    const allyBuyEl = document.getElementById("allyBuy");
-    const enemyBuyEl = document.getElementById("enemyBuy");
-    const allyListEl = document.getElementById("allyList");
-    const enemyListEl = document.getElementById("enemyList");
+    const ctAliveEl = document.getElementById("ctAlive");
+    const tAliveEl = document.getElementById("tAlive");
+    const ctBankEl = document.getElementById("ctBank");
+    const tBankEl = document.getElementById("tBank");
+    const ctBuyEl = document.getElementById("ctBuy");
+    const tBuyEl = document.getElementById("tBuy");
+    const ctListEl = document.getElementById("ctList");
+    const tListEl = document.getElementById("tList");
+    const leftTitleEl = document.getElementById("leftTitle");
+    const rightTitleEl = document.getElementById("rightTitle");
+    const ctHeadEl = document.getElementById("ctHead");
+    const tHeadEl = document.getElementById("tHead");
     const c4BarEl = document.getElementById("c4Bar");
     const c4TagEl = document.getElementById("c4Tag");
     const c4FillEl = document.getElementById("c4Fill");
     const c4TimeEl = document.getElementById("c4Time");
 
     let mapBounds = __MAP_BOUNDS_JSON__;
-    let current = { map: "-", players: [], bomb: null, bomb_left: null, bomb_defusing: false, bomb_planted_at: 0, nades: [], local_p: null, yaw: 0 };
+    let current = { map: "-", local_team: 0, players: [], bomb: null, bomb_left: null, bomb_defusing: false, bomb_planted_at: 0, nades: [], local_p: null, yaw: 0 };
     let lastTs = 0;
     let manualFlipY = null;
     let showCones = true;
     let showTrails = true;
     let showMapBg = true;
+    let showSites = true;
     let followLocal = false;
+    let ctColorsMode = true;
+    let floorMode = "auto";
     let sseConnected = false;
+    let pinnedKey = null;
 
     let camZoom = 1;
     let camPanX = 0;
@@ -658,12 +651,99 @@ const HTML_TEMPLATE = `<!doctype html>
 
     const smoothPlayers = new Map();
     const trails = new Map();
+    const deathMarks = new Map();
+    const prevAlive = new Map();
     const loadedImages = new Map();
     const slotMap = new Map();
 
+    const WEAPON_PRICE = {
+      "AWP": 4750, "AK-47": 2700, "M4A4": 3100, "M4A1-S": 2900, "SG 553": 3000,
+      "AUG": 3300, "FAMAS": 2050, "Galil": 1800, "SSG 08": 1700, "SCAR-20": 5000,
+      "G3SG1": 5000, "MP9": 1250, "MAC-10": 1050, "UMP-45": 1200, "P90": 2350,
+      "MP7": 1500, "MP5-SD": 1500, "Bizon": 1400, "XM1014": 2000, "MAG-7": 1300,
+      "Nova": 1050, "Sawed-Off": 1100, "M249": 5200, "Negev": 1700,
+      "Deagle": 700, "R8": 600, "Five-SeveN": 500, "Tec-9": 500, "CZ75": 500,
+      "P250": 300, "Dualies": 300, "USP-S": 200, "P2000": 200, "Glock": 200,
+      "Zeus": 200, "HE": 300, "Flash": 200, "Smoke": 300, "Molotov": 400,
+      "Incendiary": 500, "Decoy": 50
+    };
     const RIFLES = new Set(["AK-47", "M4A4", "M4A1-S", "AWP", "SG 553", "AUG", "FAMAS", "Galil", "SSG 08", "SCAR-20", "G3SG1"]);
     const SMGS = new Set(["MP9", "MAC-10", "UMP-45", "P90", "MP7", "MP5-SD", "Bizon", "XM1014", "MAG-7", "Nova", "Sawed-Off"]);
     const SNIPERS = new Set(["AWP", "SSG 08", "SCAR-20", "G3SG1"]);
+
+    const LOGICAL_SIZE = 840;
+    function setupHiDpi() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(LOGICAL_SIZE * dpr);
+      canvas.height = Math.round(LOGICAL_SIZE * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    setupHiDpi();
+    window.addEventListener("resize", setupHiDpi);
+
+    function loadTune() {
+      try {
+        const raw = localStorage.getItem("cs2_radar_tune_v1");
+        if (!raw) return;
+        const t = JSON.parse(raw);
+        if (t.bright) brightSlider.value = t.bright;
+        if (t.contrast) contrastSlider.value = t.contrast;
+        if (t.size) sizeSlider.value = t.size;
+        if (typeof t.offX === "number") offXSlider.value = t.offX;
+        if (typeof t.offY === "number") offYSlider.value = t.offY;
+      } catch (_) {}
+    }
+    function saveTune() {
+      try {
+        localStorage.setItem("cs2_radar_tune_v1", JSON.stringify({
+          bright: Number(brightSlider.value),
+          contrast: Number(contrastSlider.value),
+          size: Number(sizeSlider.value),
+          offX: Number(offXSlider.value),
+          offY: Number(offYSlider.value),
+        }));
+      } catch (_) {}
+    }
+    loadTune();
+
+    for (const sl of [brightSlider, contrastSlider, sizeSlider, offXSlider, offYSlider]) {
+      sl.addEventListener("input", saveTune);
+    }
+
+    resetTuneBtn.addEventListener("click", () => {
+      brightSlider.value = 95;
+      contrastSlider.value = 112;
+      sizeSlider.value = 100;
+      offXSlider.value = 0;
+      offYSlider.value = 0;
+      manualFlipY = null;
+      flipBtn.classList.remove("active");
+      saveTune();
+    });
+
+    tuneBtn.addEventListener("click", () => {
+      const open = tuneBar.classList.toggle("show");
+      tuneBtn.classList.toggle("active", open);
+    });
+
+    colorBtn.addEventListener("click", () => {
+      ctColorsMode = !ctColorsMode;
+      colorBtn.textContent = ctColorsMode ? "Цвета: CT/T" : "Цвета: Враги";
+      colorBtn.classList.toggle("active", ctColorsMode);
+      updateSidebar();
+    });
+
+    floorBtn.addEventListener("click", () => {
+      if (floorMode === "auto") floorMode = "upper";
+      else if (floorMode === "upper") floorMode = "lower";
+      else floorMode = "auto";
+      floorBtn.textContent = floorMode === "auto" ? "Этаж: Авто" : (floorMode === "lower" ? "Этаж: Низ" : "Этаж: Верх");
+    });
+
+    sitesBtn.addEventListener("click", () => {
+      showSites = !showSites;
+      sitesBtn.classList.toggle("active", showSites);
+    });
 
     followBtn.addEventListener("click", () => {
       followLocal = !followLocal;
@@ -702,15 +782,16 @@ const HTML_TEMPLATE = `<!doctype html>
       if (!file) return;
       const mapKey = getActiveMapKey();
       if (!mapKey) return;
+      const imgKey = isLowerActive(mapKey) ? (mapKey + "_lower") : mapKey;
       const reader = new FileReader();
       reader.onload = () => {
         const dataUrl = String(reader.result || "");
         if (!dataUrl) return;
-        try { localStorage.setItem("radar_bg_" + mapKey, dataUrl); } catch (_) {}
+        try { localStorage.setItem("radar_bg_" + imgKey, dataUrl); } catch (_) {}
         const img = new Image();
         img.onload = () => {
-          loadedImages.set(mapKey, { status: "ok", img });
-          updateImgBadge(mapKey);
+          loadedImages.set(imgKey, { status: "ok", img });
+          updateImgBadge(imgKey);
         };
         img.src = dataUrl;
       };
@@ -721,7 +802,8 @@ const HTML_TEMPLATE = `<!doctype html>
     profileEl.addEventListener("change", () => {
       manualFlipY = null;
       flipBtn.classList.toggle("active", getActiveFlipY());
-      ensureMapImage(getActiveMapKey());
+      const mk = getActiveMapKey();
+      ensureMapImage(mk, isLowerActive(mk));
     });
 
     canvas.addEventListener("wheel", (e) => {
@@ -742,7 +824,7 @@ const HTML_TEMPLATE = `<!doctype html>
 
     canvas.addEventListener("pointermove", (e) => {
       if (!dragging) return;
-      const limit = (canvas.width * (camZoom - 1)) * 0.55;
+      const limit = (LOGICAL_SIZE * (camZoom - 1)) * 0.55;
       camPanX = Math.max(-limit, Math.min(limit, e.clientX - dragStartX));
       camPanY = Math.max(-limit, Math.min(limit, e.clientY - dragStartY));
     });
@@ -754,14 +836,16 @@ const HTML_TEMPLATE = `<!doctype html>
       camPanX = 0;
       camPanY = 0;
       followLocal = false;
+      pinnedKey = null;
       followBtn.classList.remove("active");
+      updateSidebar();
       updateHint();
     });
 
     function updateHint() {
       zoomHintEl.textContent = followLocal
         ? "Режим: за игроком (" + camZoom.toFixed(1) + "x) · 2x клик: сброс"
-        : "Зум: " + camZoom.toFixed(1) + "x · Колесо: масштаб · ЛКМ: сдвиг";
+        : "Зум: " + camZoom.toFixed(1) + "x · Колесо: масштаб · Клик по игроку: подсветка";
     }
 
     function normalizeMapName(name) {
@@ -789,24 +873,33 @@ const HTML_TEMPLATE = `<!doctype html>
       return key ? mapBounds[key] : null;
     }
 
+    function isLowerActive(mapKey) {
+      const bObj = mapKey ? mapBounds[mapKey] : null;
+      if (!bObj || typeof bObj.lowerZ !== "number") return false;
+      if (floorMode === "lower") return true;
+      if (floorMode === "upper") return false;
+      const localZ = Array.isArray(current.local_p) && current.local_p.length >= 3 ? current.local_p[2] : null;
+      return localZ !== null && localZ < bObj.lowerZ;
+    }
+
     function getActiveFlipY() {
       if (manualFlipY !== null) return manualFlipY;
       const bObj = getActiveBoundsObj();
       return Boolean(bObj && bObj.flipY);
     }
 
-    function updateImgBadge(mapKey) {
-      if (!mapKey) {
+    function updateImgBadge(imgKey) {
+      if (!imgKey) {
         imgStatEl.textContent = "Фон: нет";
         imgStatEl.className = "pill warn";
         return;
       }
-      const entry = loadedImages.get(mapKey);
+      const entry = loadedImages.get(imgKey);
       if (!entry || entry.status === "loading") {
         imgStatEl.textContent = "Фон: загрузка...";
         imgStatEl.className = "pill warn";
       } else if (entry.status === "ok") {
-        imgStatEl.textContent = "Фон: " + mapKey;
+        imgStatEl.textContent = "Фон: " + imgKey;
         imgStatEl.className = "pill ok";
       } else {
         imgStatEl.textContent = "Фон: не найден";
@@ -814,36 +907,41 @@ const HTML_TEMPLATE = `<!doctype html>
       }
     }
 
-    function ensureMapImage(mapKey) {
+    function ensureMapImage(mapKey, lower) {
       if (!mapKey) {
         updateImgBadge("");
         return null;
       }
-      const existing = loadedImages.get(mapKey);
+      const imgKey = lower ? (mapKey + "_lower") : mapKey;
+      const existing = loadedImages.get(imgKey);
       if (existing) {
-        updateImgBadge(mapKey);
-        return existing.status === "ok" ? existing.img : null;
+        updateImgBadge(imgKey);
+        if (existing.status === "ok") return existing.img;
+        if (lower && existing.status === "err") return ensureMapImage(mapKey, false);
+        return null;
       }
 
       let saved = null;
-      try { saved = localStorage.getItem("radar_bg_" + mapKey); } catch (_) {}
+      try { saved = localStorage.getItem("radar_bg_" + imgKey); } catch (_) {}
 
       const entry = { status: "loading", img: null };
-      loadedImages.set(mapKey, entry);
-      updateImgBadge(mapKey);
+      loadedImages.set(imgKey, entry);
+      updateImgBadge(imgKey);
 
       const img = new Image();
       img.onload = () => {
         entry.status = "ok";
         entry.img = img;
-        updateImgBadge(getActiveMapKey());
+        const curKey = getActiveMapKey();
+        updateImgBadge(isLowerActive(curKey) ? (curKey + "_lower") : curKey);
       };
       img.onerror = () => {
         entry.status = "err";
         entry.img = null;
-        updateImgBadge(getActiveMapKey());
+        const curKey = getActiveMapKey();
+        updateImgBadge(isLowerActive(curKey) ? (curKey + "_lower") : curKey);
       };
-      img.src = saved || ("/map/" + encodeURIComponent(mapKey));
+      img.src = saved || ("/map/" + encodeURIComponent(imgKey));
       return null;
     }
 
@@ -883,12 +981,14 @@ const HTML_TEMPLATE = `<!doctype html>
     }
 
     function toCanvas(x, y, b, flipY, pad) {
-      const w = canvas.width - pad * 2;
-      const h = canvas.height - pad * 2;
+      const w = LOGICAL_SIZE - pad * 2;
+      const h = LOGICAL_SIZE - pad * 2;
       const u = (x - b.minX) / (b.maxX - b.minX);
       const v = (y - b.minY) / (b.maxY - b.minY);
-      const px = pad + u * w;
-      const py = flipY ? (pad + v * h) : (canvas.height - pad - v * h);
+      const ox = Number(offXSlider.value) || 0;
+      const oy = Number(offYSlider.value) || 0;
+      const px = pad + u * w + ox;
+      const py = (flipY ? (pad + v * h) : (LOGICAL_SIZE - pad - v * h)) + oy;
       return [px, py];
     }
 
@@ -905,41 +1005,97 @@ const HTML_TEMPLATE = `<!doctype html>
         .replaceAll('"', "&quot;");
     }
 
+    function getPlayerWeapons(p) {
+      const list = [];
+      const seen = new Set();
+      if (Array.isArray(p.weapons)) {
+        for (const w of p.weapons) {
+          const s = String(w || "").trim();
+          if (s && s !== "Knife" && !seen.has(s)) {
+            seen.add(s);
+            list.push(s);
+          }
+        }
+      }
+      const act = String(p.weapon || "").trim();
+      if (act && act !== "Knife" && !seen.has(act)) {
+        seen.add(act);
+        list.push(act);
+      }
+      if (!list.length && act) list.push(act);
+      return list;
+    }
+
+    function calcEquipValue(p) {
+      if (p.alive === false) return 0;
+      let val = 0;
+      for (const w of getPlayerWeapons(p)) {
+        val += WEAPON_PRICE[w] || 0;
+      }
+      if ((p.armor || 0) > 0) val += p.helmet ? 1000 : 650;
+      if (p.kit) val += 400;
+      return val;
+    }
+
     function estimateBuy(players) {
       let rifles = 0;
       let smgs = 0;
       let armorCnt = 0;
       let alive = 0;
+      let totalEq = 0;
       for (const p of players) {
         if (p.alive === false) continue;
         alive += 1;
-        const w = String(p.weapon || "");
-        if (RIFLES.has(w)) rifles += 1;
-        else if (SMGS.has(w)) smgs += 1;
+        totalEq += calcEquipValue(p);
+        for (const w of getPlayerWeapons(p)) {
+          if (RIFLES.has(w)) { rifles += 1; break; }
+          if (SMGS.has(w)) { smgs += 1; break; }
+        }
         if ((p.armor || 0) > 0) armorCnt += 1;
       }
       if (!alive) return "-";
-      if (rifles >= 3 || (rifles >= 2 && armorCnt >= 3)) return "ФУЛЛ-БАЙ";
-      if (rifles >= 1 || smgs >= 2 || armorCnt >= 3) return "ФОРС";
+      if (rifles >= 3 || (rifles >= 2 && armorCnt >= 3) || totalEq >= 18000) return "ФУЛЛ-БАЙ";
+      if (rifles >= 1 || smgs >= 2 || armorCnt >= 3 || totalEq >= 8500) return "ФОРС";
       return "ЭКО / ПИСТ.";
     }
 
-    function assignSlots(players) {
-      const allies = [];
-      const enemies = [];
+    function getPlayerColor(p) {
+      if (!ctColorsMode) {
+        if (p.self) return { fill: "#4ff7a8", rgb: "79, 247, 168", cls: "self" };
+        if (p.enemy) return { fill: "#ff5773", rgb: "255, 87, 115", cls: "enemy-mode" };
+        return { fill: "#4fa8ff", rgb: "79, 168, 255", cls: "ct" };
+      }
+      if (p.team === 3) return { fill: "#4fa8ff", rgb: "79, 168, 255", cls: p.self ? "self" : "ct" };
+      if (p.team === 2) return { fill: "#f5b544", rgb: "245, 181, 68", cls: p.self ? "self" : "t" };
+      if (p.self) return { fill: "#4ff7a8", rgb: "79, 247, 168", cls: "self" };
+      if (p.enemy) return { fill: "#f5b544", rgb: "245, 181, 68", cls: "t" };
+      return { fill: "#4fa8ff", rgb: "79, 168, 255", cls: "ct" };
+    }
+
+    function splitTeams(players) {
+      const hasTeamNums = players.some((p) => p.team === 2 || p.team === 3);
+      const ct = [];
+      const t = [];
       for (let i = 0; i < players.length; i++) {
         const p = players[i];
         const key = (p.self ? "self:" : (p.enemy ? "en:" : "tm:")) + String(p.name || i);
         p._key = key;
-        if (p.enemy) enemies.push(p);
-        else allies.push(p);
+        if (hasTeamNums) {
+          if (p.team === 3) ct.push(p);
+          else if (p.team === 2) t.push(p);
+          else if (p.enemy) t.push(p);
+          else ct.push(p);
+        } else {
+          if (p.enemy) t.push(p);
+          else ct.push(p);
+        }
       }
-      allies.sort((a, b) => (a.self ? -1 : (b.self ? 1 : String(a.name).localeCompare(String(b.name)))));
-      enemies.sort((a, b) => String(a.name).localeCompare(String(b.name)));
-
-      allies.forEach((p, idx) => { p._num = idx + 1; slotMap.set(p._key, p._num); });
-      enemies.forEach((p, idx) => { p._num = idx + 1; slotMap.set(p._key, p._num); });
-      return { allies, enemies };
+      const sorter = (a, b) => (a.self ? -1 : (b.self ? 1 : String(a.name).localeCompare(String(b.name))));
+      ct.sort(sorter);
+      t.sort(sorter);
+      ct.forEach((p, idx) => { p._num = idx + 1; slotMap.set(p._key, p._num); });
+      t.forEach((p, idx) => { p._num = idx + 1; slotMap.set(p._key, p._num); });
+      return { ct, t, hasTeamNums };
     }
 
     function renderTeamCards(list, targetEl, localZ) {
@@ -957,9 +1113,11 @@ const HTML_TEMPLATE = `<!doctype html>
       let html = "";
       for (const p of sorted) {
         const alive = p.alive !== false;
-        const cls = p.self ? "self" : (p.enemy ? "enemy" : "team");
+        const col = getPlayerColor(p);
         const hp = alive ? Math.max(0, Math.min(100, Number(p.hp) || 0)) : 0;
-        const fill = p.self ? "#4ff7a8" : (p.enemy ? "#ff5773" : "#48b8ff");
+        const activeW = String(p.weapon || "");
+        const weapons = alive ? getPlayerWeapons(p) : [];
+        const eqVal = calcEquipValue(p);
 
         let hTag = "";
         if (alive && !p.self && localZ !== null && Array.isArray(p.pos) && p.pos.length >= 3) {
@@ -968,15 +1126,27 @@ const HTML_TEMPLATE = `<!doctype html>
           else if (dz < -95) hTag = " ▼";
         }
 
-        const hasMoney = typeof p.money === "number" && (p.money > 0 || !p.enemy);
-        const moneyHtml = hasMoney
-          ? '<span class="pmoney">$' + p.money + '</span>'
-          : '<span class="pmoney hidden">скрыто</span>';
+        let moneyHtml = "";
+        if (typeof p.money === "number" && (p.money > 0 || !p.enemy)) {
+          moneyHtml = '<span class="pmoney">$' + p.money.toLocaleString("en-US") + '</span>';
+        } else if (eqVal > 0) {
+          moneyHtml = '<span class="pmoney est" title="Сервер скрывает баланс врагов; показана цена экипировки">~$' + eqVal.toLocaleString("en-US") + ' экв.</span>';
+        } else {
+          moneyHtml = '<span class="pmoney hidden">$—</span>';
+        }
 
-        const w = String(p.weapon || "");
-        const wCls = SNIPERS.has(w) ? "wtag awp" : "wtag";
+        let kdaHtml = "";
+        if (typeof p.kills === "number" && typeof p.deaths === "number") {
+          kdaHtml = '<span class="kda">' + p.kills + '/' + p.deaths + '</span>';
+        }
+
         let badges = "";
-        if (alive && w) badges += '<span class="' + wCls + '">' + escapeHtml(w) + '</span>';
+        for (const w of weapons) {
+          const isSniper = SNIPERS.has(w);
+          const isHeld = w === activeW;
+          const wCls = isSniper ? "wtag awp" : (isHeld ? "wtag held" : "wtag");
+          badges += '<span class="' + wCls + '">' + escapeHtml(w) + '</span>';
+        }
         if (alive && (p.armor || 0) > 0) {
           badges += '<span class="gtag">' + (p.helmet ? "KH" : "K") + '</span>';
         }
@@ -984,12 +1154,14 @@ const HTML_TEMPLATE = `<!doctype html>
         if (alive && p.c4) badges += '<span class="gtag c4">C4</span>';
         if (!alive) badges += '<span class="gtag">DEAD</span>';
 
+        const pinCls = (pinnedKey && pinnedKey === p._key) ? " pinned" : "";
         html +=
-          '<div class="pitem ' + cls + (alive ? "" : " dead") + '">' +
+          '<div class="pitem ' + col.cls + (alive ? "" : " dead") + pinCls + '" data-key="' + escapeHtml(p._key) + '">' +
             '<div class="prow">' +
               '<div class="p-id-wrap">' +
-                '<span class="pnum ' + (alive ? cls : "dead") + '">' + (alive ? p._num : "✕") + '</span>' +
+                '<span class="pnum ' + (alive ? col.cls : "dead") + '">' + (alive ? p._num : "✕") + '</span>' +
                 '<span class="pname">' + escapeHtml(p.name || "Player") + hTag + '</span>' +
+                kdaHtml +
               '</div>' +
               moneyHtml +
             '</div>' +
@@ -997,51 +1169,98 @@ const HTML_TEMPLATE = `<!doctype html>
               '<div class="badges">' + badges + '</div>' +
               '<span class="hpnum">' + (alive ? (hp + " HP") : "0 HP") + '</span>' +
             '</div>' +
-            '<div class="hpbar"><div class="hpfill" style="width:' + hp + '%;background:' + fill + '"></div></div>' +
+            '<div class="hpbar"><div class="hpfill" style="width:' + hp + '%;background:' + col.fill + '"></div></div>' +
           '</div>';
       }
       targetEl.innerHTML = html;
     }
 
+    function onCardClick(ev) {
+      const card = ev.target.closest(".pitem");
+      if (!card) return;
+      const key = card.getAttribute("data-key");
+      pinnedKey = (pinnedKey === key) ? null : key;
+      updateSidebar();
+    }
+    ctListEl.addEventListener("click", onCardClick);
+    tListEl.addEventListener("click", onCardClick);
+
+    function formatTeamBank(teamList) {
+      const hasKnown = teamList.some((p) => typeof p.money === "number" && (p.money > 0 || !p.enemy));
+      if (hasKnown) {
+        const sum = teamList.reduce((acc, p) => acc + (typeof p.money === "number" ? p.money : 0), 0);
+        return "$" + sum.toLocaleString("en-US");
+      }
+      const eqSum = teamList.reduce((acc, p) => acc + calcEquipValue(p), 0);
+      return eqSum > 0 ? ("~$" + eqSum.toLocaleString("en-US") + " экв.") : "$—";
+    }
+
     function updateSidebar() {
       const players = current.players || [];
-      const { allies, enemies } = assignSlots(players);
+      const { ct, t, hasTeamNums } = splitTeams(players);
 
-      const aAlive = allies.filter((p) => p.alive !== false).length;
-      const eAlive = enemies.filter((p) => p.alive !== false).length;
-      allyAliveEl.textContent = String(aAlive);
-      enemyAliveEl.textContent = String(eAlive);
+      if (hasTeamNums) {
+        leftTitleEl.textContent = "СПЕЦНАЗ (CT)";
+        rightTitleEl.textContent = "ТЕРРОРИСТЫ (T)";
+        ctHeadEl.textContent = "СПЕЦНАЗ (CT)";
+        tHeadEl.textContent = "ТЕРРОРИСТЫ (T)";
+      } else {
+        leftTitleEl.textContent = "СОЮЗНИКИ";
+        rightTitleEl.textContent = "ПРОТИВНИКИ";
+        ctHeadEl.textContent = "СОЮЗНИКИ";
+        tHeadEl.textContent = "ПРОТИВНИКИ";
+      }
 
-      const aBank = allies.reduce((acc, p) => acc + (typeof p.money === "number" ? p.money : 0), 0);
-      const eMoneyKnown = enemies.some((p) => typeof p.money === "number" && p.money > 0);
-      const eBank = enemies.reduce((acc, p) => acc + (typeof p.money === "number" ? p.money : 0), 0);
-
-      allyBankEl.textContent = "$" + aBank.toLocaleString("en-US");
-      const aBuy = estimateBuy(allies);
-      const eBuy = estimateBuy(enemies);
-      allyBuyEl.textContent = aBuy;
-      enemyBuyEl.textContent = eBuy;
-      enemyBankEl.textContent = eMoneyKnown ? ("$" + eBank.toLocaleString("en-US")) : ("Бай: " + eBuy);
+      ctAliveEl.textContent = String(ct.filter((p) => p.alive !== false).length);
+      tAliveEl.textContent = String(t.filter((p) => p.alive !== false).length);
+      ctBankEl.textContent = formatTeamBank(ct);
+      tBankEl.textContent = formatTeamBank(t);
+      ctBuyEl.textContent = estimateBuy(ct);
+      tBuyEl.textContent = estimateBuy(t);
 
       const localZ = Array.isArray(current.local_p) && current.local_p.length >= 3 ? current.local_p[2] : null;
-      renderTeamCards(enemies, enemyListEl, localZ);
-      renderTeamCards(allies, allyListEl, localZ);
+      renderTeamCards(ct, ctListEl, localZ);
+      renderTeamCards(t, tListEl, localZ);
     }
 
     function applyIncoming(msg) {
       if (!msg || typeof msg !== "object") return;
       if (msg.mapBounds) mapBounds = msg.mapBounds;
       if (msg.state) {
+        const prevMap = current.map;
         current = msg.state;
-        const players = current.players || [];
-        assignSlots(players);
+        if (prevMap && current.map && prevMap !== current.map) {
+          deathMarks.clear();
+          trails.clear();
+          smoothPlayers.clear();
+        }
 
+        const players = current.players || [];
+        splitTeams(players);
+
+        let respawnCount = 0;
         const aliveKeys = new Set();
+
         for (let i = 0; i < players.length; i++) {
           const p = players[i];
-          if (p.alive === false || !Array.isArray(p.pos) || p.pos.length < 2) continue;
           const key = p._key;
+          const isAlive = p.alive !== false && Array.isArray(p.pos) && p.pos.length >= 2;
+          const wasAlive = prevAlive.get(key);
+
+          if (wasAlive === true && !isAlive) {
+            const sp = smoothPlayers.get(key);
+            if (sp) {
+              deathMarks.set(key, { x: sp.x, y: sp.y, color: getPlayerColor(p).fill, at: Date.now() });
+            }
+          } else if (wasAlive === false && isAlive) {
+            respawnCount += 1;
+            deathMarks.delete(key);
+          }
+          prevAlive.set(key, isAlive);
+
+          if (!isAlive) continue;
           aliveKeys.add(key);
+
           const prev = smoothPlayers.get(key);
           if (prev) {
             const dist = Math.hypot(p.pos[0] - prev.tx, p.pos[1] - prev.ty);
@@ -1075,9 +1294,14 @@ const HTML_TEMPLATE = `<!doctype html>
             const last = tr[tr.length - 1];
             if (!last || Math.hypot(p.pos[0] - last[0], p.pos[1] - last[1]) > 22) {
               tr.push([p.pos[0], p.pos[1], Date.now()]);
-              if (tr.length > 20) tr.shift();
+              if (tr.length > 22) tr.shift();
             }
           }
+        }
+
+        if (respawnCount >= 3) {
+          deathMarks.clear();
+          trails.clear();
         }
 
         for (const k of smoothPlayers.keys()) {
@@ -1086,7 +1310,11 @@ const HTML_TEMPLATE = `<!doctype html>
             trails.delete(k);
           }
         }
-        ensureMapImage(getActiveMapKey());
+
+        const mk = getActiveMapKey();
+        const bObj = mk ? mapBounds[mk] : null;
+        floorBtn.style.display = (bObj && typeof bObj.lowerZ === "number") ? "inline-block" : "none";
+        ensureMapImage(mk, isLowerActive(mk));
         updateSidebar();
       }
       if (msg.updatedAt) lastTs = msg.updatedAt;
@@ -1122,7 +1350,7 @@ const HTML_TEMPLATE = `<!doctype html>
 
     function renderFrame(nowMs) {
       updateBombBanner();
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, LOGICAL_SIZE, LOGICAL_SIZE);
 
       const gameMap = normalizeMapName(current.map);
       const mapKey = getActiveMapKey();
@@ -1130,7 +1358,8 @@ const HTML_TEMPLATE = `<!doctype html>
       mapEl.textContent = (gameMap || "-") + (matched ? "" : (gameMap ? " (авто)" : ""));
 
       const flipY = getActiveFlipY();
-      const mapImg = mapKey ? ensureMapImage(mapKey) : null;
+      const lower = isLowerActive(mapKey);
+      const mapImg = mapKey ? ensureMapImage(mapKey, lower) : null;
       const pad = mapKey ? 0 : 34;
       const b = computeSquareBounds(current);
 
@@ -1149,29 +1378,55 @@ const HTML_TEMPLATE = `<!doctype html>
         const [sx, sy] = toCanvas(selfSp.x, selfSp.y, b, flipY, pad);
         const selfRad = ((flipY ? selfSp.yaw : -selfSp.yaw) * Math.PI) / 180;
         camRot = -Math.PI / 2 - selfRad;
-        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.translate(LOGICAL_SIZE / 2, LOGICAL_SIZE / 2);
         ctx.scale(camZoom, camZoom);
         ctx.rotate(camRot);
         ctx.translate(-sx, -sy);
       } else if (camZoom !== 1 || camPanX !== 0 || camPanY !== 0) {
-        ctx.translate(canvas.width / 2 + camPanX, canvas.height / 2 + camPanY);
+        ctx.translate(LOGICAL_SIZE / 2 + camPanX, LOGICAL_SIZE / 2 + camPanY);
         ctx.scale(camZoom, camZoom);
-        ctx.translate(-canvas.width / 2, -canvas.height / 2);
+        ctx.translate(-LOGICAL_SIZE / 2, -LOGICAL_SIZE / 2);
       }
 
       if (showMapBg && mapImg) {
         ctx.save();
-        ctx.globalAlpha = 0.92;
-        ctx.drawImage(mapImg, pad, pad, canvas.width - pad * 2, canvas.height - pad * 2);
+        ctx.filter = "brightness(" + brightSlider.value + "%) contrast(" + contrastSlider.value + "%) saturate(1.1)";
+        ctx.drawImage(mapImg, pad, pad, LOGICAL_SIZE - pad * 2, LOGICAL_SIZE - pad * 2);
         ctx.restore();
       }
 
-      ctx.strokeStyle = (showMapBg && mapImg) ? "rgba(255, 255, 255, 0.05)" : "#151f33";
+      ctx.strokeStyle = (showMapBg && mapImg) ? "rgba(255, 255, 255, 0.045)" : "#151f33";
       ctx.lineWidth = 1 / camZoom;
       for (let i = 0; i <= 8; i++) {
-        const g = (canvas.width / 8) * i;
-        ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, canvas.height); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(canvas.width, g); ctx.stroke();
+        const g = (LOGICAL_SIZE / 8) * i;
+        ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, LOGICAL_SIZE); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(LOGICAL_SIZE, g); ctx.stroke();
+      }
+
+      const invZ = (1 / Math.sqrt(camZoom)) * (Number(sizeSlider.value) / 100);
+      const bObj = getActiveBoundsObj();
+      if (showSites && bObj && bObj.sites) {
+        for (const [label, coords] of Object.entries(bObj.sites)) {
+          if (mapKey === "de_nuke" && label === "B" && !lower) continue;
+          if (mapKey === "de_nuke" && label === "A" && lower) continue;
+          const [sx, sy] = toCanvas(coords[0], coords[1], b, flipY, pad);
+          ctx.save();
+          ctx.translate(sx, sy);
+          if (camRot !== 0) ctx.rotate(-camRot);
+          ctx.fillStyle = "rgba(255, 198, 66, 0.12)";
+          ctx.strokeStyle = "rgba(255, 198, 66, 0.45)";
+          ctx.lineWidth = 1.5 * invZ;
+          ctx.beginPath();
+          ctx.arc(0, 0, 15 * invZ, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "rgba(255, 214, 102, 0.85)";
+          ctx.font = "800 " + (13 * invZ).toFixed(1) + "px Inter, system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(label, 0, 1 * invZ);
+          ctx.restore();
+        }
       }
 
       const nades = current.nades || [];
@@ -1179,22 +1434,42 @@ const HTML_TEMPLATE = `<!doctype html>
         if (!Array.isArray(nd.pos) || nd.pos.length < 2) continue;
         const [nx, ny] = toCanvas(nd.pos[0], nd.pos[1], b, flipY, pad);
         if (nd.type === "smoke") {
-          ctx.fillStyle = "rgba(182, 200, 224, 0.32)";
-          ctx.strokeStyle = "rgba(216, 232, 255, 0.7)";
+          const grad = ctx.createRadialGradient(nx, ny, 3, nx, ny, 24);
+          grad.addColorStop(0, "rgba(210, 224, 245, 0.45)");
+          grad.addColorStop(1, "rgba(160, 180, 210, 0.16)");
+          ctx.fillStyle = grad;
+          ctx.strokeStyle = "rgba(220, 234, 255, 0.72)";
           ctx.lineWidth = 1.5 / camZoom;
           ctx.beginPath();
-          ctx.arc(nx, ny, 22, 0, Math.PI * 2);
+          ctx.arc(nx, ny, 24, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
         } else if (nd.type === "fire") {
-          ctx.fillStyle = "rgba(255, 96, 36, 0.34)";
-          ctx.strokeStyle = "rgba(255, 168, 56, 0.85)";
+          const grad = ctx.createRadialGradient(nx, ny, 2, nx, ny, 21);
+          grad.addColorStop(0, "rgba(255, 145, 42, 0.52)");
+          grad.addColorStop(1, "rgba(255, 62, 24, 0.18)");
+          ctx.fillStyle = grad;
+          ctx.strokeStyle = "rgba(255, 174, 62, 0.85)";
           ctx.lineWidth = 1.5 / camZoom;
           ctx.beginPath();
-          ctx.arc(nx, ny, 19, 0, Math.PI * 2);
+          ctx.arc(nx, ny, 21, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
         }
+      }
+
+      for (const dm of deathMarks.values()) {
+        const [dx, dy] = toCanvas(dm.x, dm.y, b, flipY, pad);
+        const s = 5.5 * invZ;
+        ctx.save();
+        ctx.strokeStyle = dm.color;
+        ctx.globalAlpha = 0.65;
+        ctx.lineWidth = 2.2 * invZ;
+        ctx.beginPath();
+        ctx.moveTo(dx - s, dy - s); ctx.lineTo(dx + s, dy + s);
+        ctx.moveTo(dx + s, dy - s); ctx.lineTo(dx - s, dy + s);
+        ctx.stroke();
+        ctx.restore();
       }
 
       if (showTrails) {
@@ -1204,14 +1479,13 @@ const HTML_TEMPLATE = `<!doctype html>
           if (pts.length < 2) continue;
           const sp = smoothPlayers.get(key);
           if (!sp) continue;
-          const p = sp.meta;
-          const rgb = p.self ? "79, 247, 168" : (p.enemy ? "255, 87, 115" : "72, 184, 255");
+          const col = getPlayerColor(sp.meta);
           for (let i = 1; i < pts.length; i++) {
-            const alpha = (i / pts.length) * 0.45;
+            const alpha = (i / pts.length) * 0.48;
             const [x1, y1] = toCanvas(pts[i - 1][0], pts[i - 1][1], b, flipY, pad);
             const [x2, y2] = toCanvas(pts[i][0], pts[i][1], b, flipY, pad);
-            ctx.strokeStyle = "rgba(" + rgb + ", " + alpha.toFixed(2) + ")";
-            ctx.lineWidth = 2.2 / camZoom;
+            ctx.strokeStyle = "rgba(" + col.rgb + ", " + alpha.toFixed(2) + ")";
+            ctx.lineWidth = 2.4 / camZoom;
             ctx.beginPath();
             ctx.moveTo(x1, y1);
             ctx.lineTo(x2, y2);
@@ -1222,19 +1496,28 @@ const HTML_TEMPLATE = `<!doctype html>
 
       const localZ = Array.isArray(current.local_p) && current.local_p.length >= 3 ? current.local_p[2] : null;
       const mode = labelModeEl.value;
-      const invZ = 1 / Math.sqrt(camZoom);
 
       for (const sp of smoothPlayers.values()) {
         const p = sp.meta;
+        const col = getPlayerColor(p);
         const [cx, cy] = toCanvas(sp.x, sp.y, b, flipY, pad);
         const rad = ((flipY ? sp.yaw : -sp.yaw) * Math.PI) / 180;
-        const w = String(p.weapon || "");
-        const isSniper = SNIPERS.has(w);
+        const weapons = getPlayerWeapons(p);
+        const primaryW = weapons[0] || String(p.weapon || "");
+        const isSniper = SNIPERS.has(primaryW) || SNIPERS.has(String(p.weapon || ""));
+        const r = (p.self ? 10.5 : 9.5) * invZ;
+
+        if (pinnedKey && pinnedKey === p._key) {
+          const pingR = r + (6 + ((nowMs / 18) % 18)) * invZ;
+          ctx.strokeStyle = "rgba(72, 229, 255, 0.85)";
+          ctx.lineWidth = 2.2 * invZ;
+          ctx.beginPath();
+          ctx.arc(cx, cy, pingR, 0, Math.PI * 2);
+          ctx.stroke();
+        }
 
         if (showCones) {
-          ctx.fillStyle = p.self
-            ? "rgba(79, 247, 168, 0.17)"
-            : (p.enemy ? "rgba(255, 87, 115, 0.17)" : "rgba(72, 184, 255, 0.15)");
+          ctx.fillStyle = "rgba(" + col.rgb + ", 0.17)";
           ctx.beginPath();
           ctx.moveTo(cx, cy);
           ctx.arc(cx, cy, 42 * invZ, rad - 0.34, rad + 0.34);
@@ -1242,43 +1525,51 @@ const HTML_TEMPLATE = `<!doctype html>
           ctx.fill();
         }
 
-        ctx.strokeStyle = p.self
-          ? "rgba(79, 247, 168, 0.92)"
-          : (p.enemy ? "rgba(255, 87, 115, 0.92)" : "rgba(72, 184, 255, 0.88)");
-        ctx.lineWidth = 2.2 * invZ;
+        const tipDist = r + 7.5 * invZ;
+        const baseDist = r - 1.5 * invZ;
+        ctx.fillStyle = col.fill;
         ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(cx + Math.cos(rad) * 20 * invZ, cy + Math.sin(rad) * 20 * invZ);
-        ctx.stroke();
-
-        const r = (p.self ? 10 : 9) * invZ;
+        ctx.moveTo(cx + Math.cos(rad) * tipDist, cy + Math.sin(rad) * tipDist);
+        ctx.lineTo(cx + Math.cos(rad - 0.45) * baseDist, cy + Math.sin(rad - 0.45) * baseDist);
+        ctx.lineTo(cx + Math.cos(rad + 0.45) * baseDist, cy + Math.sin(rad + 0.45) * baseDist);
+        ctx.closePath();
+        ctx.fill();
 
         if (p.flashed) {
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
-          ctx.lineWidth = 2.5 * invZ;
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.96)";
+          ctx.lineWidth = 2.6 * invZ;
           ctx.beginPath();
-          ctx.arc(cx, cy, r + 4 * invZ, 0, Math.PI * 2);
+          ctx.arc(cx, cy, r + 4.5 * invZ, 0, Math.PI * 2);
           ctx.stroke();
         } else if (isSniper) {
           ctx.strokeStyle = "#ffd36b";
           ctx.lineWidth = 2.2 * invZ;
           ctx.beginPath();
-          ctx.arc(cx, cy, r + 3 * invZ, 0, Math.PI * 2);
+          ctx.arc(cx, cy, r + 3.5 * invZ, 0, Math.PI * 2);
           ctx.stroke();
         }
 
-        ctx.fillStyle = p.self ? "#4ff7a8" : (p.enemy ? "#ff5773" : "#48b8ff");
+        ctx.fillStyle = "#0a0f1a";
         ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.arc(cx, cy, r + 1.4 * invZ, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = "#080c14";
-        ctx.lineWidth = 1.8 * invZ;
+
+        ctx.fillStyle = col.fill;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.84, 0, Math.PI * 2);
+        ctx.fill();
+
+        const hpFrac = Math.max(0, Math.min(1, (Number(p.hp) || 0) / 100));
+        ctx.strokeStyle = p.self ? "#4ff7a8" : (hpFrac > 0.35 ? "#ffffff" : "#ff4d6d");
+        ctx.lineWidth = 2.1 * invZ;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 0.3 * invZ, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * hpFrac);
         ctx.stroke();
 
         if (p.c4) {
           ctx.fillStyle = "#ffca57";
           ctx.beginPath();
-          ctx.arc(cx + r * 0.75, cy - r * 0.75, 3.6 * invZ, 0, Math.PI * 2);
+          ctx.arc(cx + r * 0.85, cy - r * 0.85, 3.8 * invZ, 0, Math.PI * 2);
           ctx.fill();
         }
 
@@ -1287,9 +1578,9 @@ const HTML_TEMPLATE = `<!doctype html>
         if (camRot !== 0) ctx.rotate(-camRot);
 
         const num = slotMap.get(p._key) || "";
-        if (mode === "hltv" || mode === "weapon") {
+        if (mode !== "off") {
           ctx.fillStyle = "#070b12";
-          ctx.font = "800 " + (10 * invZ).toFixed(1) + "px Inter, system-ui, sans-serif";
+          ctx.font = "800 " + (9.5 * invZ).toFixed(1) + "px Inter, system-ui, sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(String(num), 0, 0.5 * invZ);
@@ -1302,14 +1593,14 @@ const HTML_TEMPLATE = `<!doctype html>
             ctx.font = "800 " + (10 * invZ).toFixed(1) + "px Inter, system-ui, sans-serif";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillText(dz > 0 ? "▲" : "▼", 14 * invZ, 0);
+            ctx.fillText(dz > 0 ? "▲" : "▼", 15 * invZ, 0);
           }
         }
 
         let tagText = "";
         if (mode === "name") tagText = String(p.name || "Player") + " [" + String(p.hp ?? 0) + "]";
-        else if (mode === "weapon" && w) tagText = w;
-        else if (mode === "hltv" && isSniper) tagText = w;
+        else if (mode === "weapon" && primaryW) tagText = primaryW;
+        else if (mode === "hltv" && isSniper) tagText = primaryW;
 
         if (tagText) {
           const fs = 10.5 * invZ;
@@ -1318,8 +1609,8 @@ const HTML_TEMPLATE = `<!doctype html>
           ctx.textBaseline = "alphabetic";
           const tw = ctx.measureText(tagText).width;
           const bh = 15 * invZ;
-          const by = -r - 5 * invZ;
-          ctx.fillStyle = "rgba(8, 12, 20, 0.84)";
+          const by = -r - 6 * invZ;
+          ctx.fillStyle = "rgba(8, 12, 20, 0.86)";
           ctx.fillRect(-tw / 2 - 4 * invZ, by - bh + 3 * invZ, tw + 8 * invZ, bh);
           ctx.fillStyle = isSniper && mode !== "name" ? "#ffd36b" : "#eaf2ff";
           ctx.fillText(tagText, 0, by);
@@ -1330,9 +1621,9 @@ const HTML_TEMPLATE = `<!doctype html>
 
       if (Array.isArray(current.bomb) && current.bomb.length >= 2) {
         const [bx, by] = toCanvas(current.bomb[0], current.bomb[1], b, flipY, pad);
-        const pulse = (10 + Math.sin(nowMs / 160) * 5) * invZ;
-        ctx.strokeStyle = current.bomb_defusing ? "rgba(72, 229, 255, 0.9)" : "rgba(255, 196, 61, 0.85)";
-        ctx.lineWidth = 2.2 * invZ;
+        const pulse = (10 + Math.sin(nowMs / 150) * 5) * invZ;
+        ctx.strokeStyle = current.bomb_defusing ? "rgba(72, 229, 255, 0.92)" : "rgba(255, 196, 61, 0.88)";
+        ctx.lineWidth = 2.4 * invZ;
         ctx.beginPath();
         ctx.arc(bx, by, pulse, 0, Math.PI * 2);
         ctx.stroke();
@@ -1456,12 +1747,14 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "GET" && pathname.startsWith("/map/")) {
     const rawName = decodeURIComponent(pathname.slice(5)).toLowerCase().trim();
     const safeName = rawName.replace(/[^a-z0-9_]/g, "");
-    if (!safeName || !MAP_BOUNDS[safeName]) {
+    const isLower = safeName.endsWith("_lower");
+    const baseName = isLower ? safeName.slice(0, -6) : safeName;
+    if (!baseName || !MAP_BOUNDS[baseName]) {
       res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
       res.end("Map not found");
       return;
     }
-    const imgData = await resolveMapImage(safeName);
+    const imgData = await resolveMapImage(baseName, isLower);
     if (!imgData) {
       res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
       res.end("Map image unavailable");
@@ -1528,11 +1821,12 @@ const server = http.createServer(async (req, res) => {
             map: typeof parsed.map === "string" ? parsed.map : latest.map,
             time: typeof parsed.time === "number" ? parsed.time : latest.time,
             uid: parsed.uid ?? latest.uid,
+            local_team: typeof parsed.local_team === "number" ? parsed.local_team : latest.local_team,
             local_p: Array.isArray(parsed.local_p) ? parsed.local_p : latest.local_p,
             yaw: typeof parsed.yaw === "number" ? parsed.yaw : latest.yaw,
             players: Array.isArray(parsed.players) ? parsed.players : latest.players,
             bomb: nextBomb,
-            bomb_left: typeof parsed.bomb_left === "number" ? parsed.bomb_left : (nextBomb ? null : null),
+            bomb_left: typeof parsed.bomb_left === "number" ? parsed.bomb_left : null,
             bomb_defusing: Boolean(parsed.bomb_defusing),
             bomb_planted_at: plantedAt,
             nades: Array.isArray(parsed.nades) ? parsed.nades : [],
