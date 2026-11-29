@@ -1,7 +1,11 @@
 const http = require("http");
+const https = require("https");
+const fs = require("fs");
+const path = require("path");
 
 const PORT = Number(process.env.PORT) || 8787;
 const TOKEN = (process.env.RADAR_TOKEN || "").trim();
+const MAPS_DIR = path.join(__dirname, "maps");
 
 const MAP_BOUNDS = {
   de_mirage:   { minX: -3230, maxX: 1890, minY: -3407, maxY: 1713, flipY: false },
@@ -17,6 +21,17 @@ const MAP_BOUNDS = {
   cs_office:   { minX: -1838, maxX: 2360, minY: -2340, maxY: 1858, flipY: false },
   cs_italy:    { minX: -2647, maxX: 2063, minY: -2118, maxY: 2592, flipY: false },
 };
+
+const REMOTE_MAP_SOURCES = [
+  (m) => "https://raw.githubusercontent.com/akiver/cs-demo-manager/main/static/images/maps/cs2/" + m + "/radar.png",
+  (m) => "https://raw.githubusercontent.com/pnxenopoulos/awpy/main/awpy/data/map/" + m + ".png",
+  (m) => "https://raw.githubusercontent.com/boltgolt/boltobserv/master/src/maps/" + m + "/radar.png",
+  (m) => "https://cdn.jsdelivr.net/gh/boltgolt/boltobserv@master/src/maps/" + m + "/radar.png",
+  (m) => "https://raw.githubusercontent.com/akiver/cs-demo-manager/main/static/images/maps/csgo/" + m + "/radar.png",
+];
+
+const mapCache = new Map();
+const mapInFlight = new Map();
 
 let latest = {
   map: "-",
@@ -60,6 +75,117 @@ setInterval(() => {
     }
   }
 }, 15000);
+
+function fetchBinary(url, redirectsLeft) {
+  return new Promise((resolve) => {
+    const mod = url.startsWith("https://") ? https : http;
+    const req = mod.get(
+      url,
+      {
+        headers: { "User-Agent": "cs2-web-radar/1.0" },
+        timeout: 7000,
+      },
+      (res) => {
+        if (
+          res.statusCode >= 300 &&
+          res.statusCode < 400 &&
+          res.headers.location &&
+          redirectsLeft > 0
+        ) {
+          res.resume();
+          const nextUrl = new URL(res.headers.location, url).toString();
+          resolve(fetchBinary(nextUrl, redirectsLeft - 1));
+          return;
+        }
+        const ct = String(res.headers["content-type"] || "").toLowerCase();
+        if (res.statusCode !== 200 || (ct && !ct.startsWith("image/") && !ct.includes("octet-stream"))) {
+          res.resume();
+          resolve(null);
+          return;
+        }
+        const chunks = [];
+        let total = 0;
+        res.on("data", (c) => {
+          total += c.length;
+          if (total > 8 * 1024 * 1024) {
+            req.destroy();
+            resolve(null);
+            return;
+          }
+          chunks.push(c);
+        });
+        res.on("end", () => {
+          const buf = Buffer.concat(chunks);
+          if (buf.length < 1024) {
+            resolve(null);
+            return;
+          }
+          resolve({
+            buf,
+            contentType: ct.startsWith("image/") ? ct : "image/png",
+          });
+        });
+      }
+    );
+    req.on("timeout", () => {
+      req.destroy();
+      resolve(null);
+    });
+    req.on("error", () => resolve(null));
+  });
+}
+
+function readLocalMap(mapName) {
+  const exts = [
+    [".png", "image/png"],
+    [".jpg", "image/jpeg"],
+    [".jpeg", "image/jpeg"],
+    [".webp", "image/webp"],
+  ];
+  for (const [ext, ct] of exts) {
+    const filePath = path.join(MAPS_DIR, mapName + ext);
+    try {
+      if (fs.existsSync(filePath)) {
+        return { buf: fs.readFileSync(filePath), contentType: ct };
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
+async function resolveMapImage(mapName) {
+  const local = readLocalMap(mapName);
+  if (local) return local;
+
+  const cached = mapCache.get(mapName);
+  if (cached) {
+    if (cached.ok) return cached.data;
+    if (Date.now() - cached.at < 300000) return null;
+  }
+
+  if (mapInFlight.has(mapName)) {
+    return mapInFlight.get(mapName);
+  }
+
+  const job = (async () => {
+    for (const makeUrl of REMOTE_MAP_SOURCES) {
+      const result = await fetchBinary(makeUrl(mapName), 3);
+      if (result) {
+        mapCache.set(mapName, { ok: true, data: result, at: Date.now() });
+        return result;
+      }
+    }
+    mapCache.set(mapName, { ok: false, data: null, at: Date.now() });
+    return null;
+  })();
+
+  mapInFlight.set(mapName, job);
+  try {
+    return await job;
+  } finally {
+    mapInFlight.delete(mapName);
+  }
+}
 
 const HTML_TEMPLATE = `<!doctype html>
 <html lang="ru">
@@ -254,8 +380,12 @@ const HTML_TEMPLATE = `<!doctype html>
     <button id="flipBtn" type="button">Ось Y: норм.</button>
     <button id="coneBtn" type="button" class="active">Конус обзора</button>
     <button id="nameBtn" type="button" class="active">Ники</button>
+    <button id="bgBtn" type="button" class="active">Фон карты</button>
+    <button id="uploadBtn" type="button">PNG карты</button>
+    <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
     <span>Пакеты: <strong id="pkts">0</strong></span>
     <span>Обновление: <strong id="age" class="warn">нет данных</strong></span>
+    <span class="pill warn" id="imgStat">Фон: ожидание</span>
     <span class="pill warn" id="conn">Подключение...</span>
   </div>
 
@@ -282,10 +412,14 @@ const HTML_TEMPLATE = `<!doctype html>
     const flipBtn = document.getElementById("flipBtn");
     const coneBtn = document.getElementById("coneBtn");
     const nameBtn = document.getElementById("nameBtn");
+    const bgBtn = document.getElementById("bgBtn");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const fileInput = document.getElementById("fileInput");
     const pktsEl = document.getElementById("pkts");
     const pcountEl = document.getElementById("pcount");
     const plistEl = document.getElementById("plist");
     const ageEl = document.getElementById("age");
+    const imgStatEl = document.getElementById("imgStat");
     const connEl = document.getElementById("conn");
 
     let mapBounds = __MAP_BOUNDS_JSON__;
@@ -295,8 +429,10 @@ const HTML_TEMPLATE = `<!doctype html>
     let manualFlipY = null;
     let showCones = true;
     let showNames = true;
+    let showMapBg = true;
     let sseConnected = false;
     const smoothPlayers = new Map();
+    const loadedImages = new Map();
 
     flipBtn.addEventListener("click", () => {
       const curFlip = manualFlipY !== null ? manualFlipY : getActiveFlipY();
@@ -314,9 +450,42 @@ const HTML_TEMPLATE = `<!doctype html>
       nameBtn.classList.toggle("active", showNames);
     });
 
+    bgBtn.addEventListener("click", () => {
+      showMapBg = !showMapBg;
+      bgBtn.classList.toggle("active", showMapBg);
+    });
+
+    uploadBtn.addEventListener("click", () => {
+      fileInput.click();
+    });
+
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const mapKey = getActiveMapKey();
+      if (!mapKey) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result || "");
+        if (!dataUrl) return;
+        try {
+          localStorage.setItem("radar_bg_" + mapKey, dataUrl);
+        } catch (_) {}
+        const img = new Image();
+        img.onload = () => {
+          loadedImages.set(mapKey, { status: "ok", img });
+          updateImgBadge(mapKey);
+        };
+        img.src = dataUrl;
+      };
+      reader.readAsDataURL(file);
+      fileInput.value = "";
+    });
+
     profileEl.addEventListener("change", () => {
       manualFlipY = null;
       flipBtn.textContent = getActiveFlipY() ? "Ось Y: инверт." : "Ось Y: норм.";
+      ensureMapImage(getActiveMapKey());
     });
 
     function normalizeMapName(name) {
@@ -330,19 +499,78 @@ const HTML_TEMPLATE = `<!doctype html>
       return s;
     }
 
-    function getActiveBoundsObj() {
+    function getActiveMapKey() {
       const sel = profileEl.value;
+      if (sel === "fit") return "";
+      if (sel !== "auto" && mapBounds[sel]) return sel;
       const gameMap = normalizeMapName(current.map);
-      if (sel === "fit") return null;
-      if (sel !== "auto" && mapBounds[sel]) return mapBounds[sel];
-      if (gameMap && mapBounds[gameMap]) return mapBounds[gameMap];
-      return null;
+      if (gameMap && mapBounds[gameMap]) return gameMap;
+      return "";
+    }
+
+    function getActiveBoundsObj() {
+      const key = getActiveMapKey();
+      return key ? mapBounds[key] : null;
     }
 
     function getActiveFlipY() {
       if (manualFlipY !== null) return manualFlipY;
       const bObj = getActiveBoundsObj();
       return Boolean(bObj && bObj.flipY);
+    }
+
+    function updateImgBadge(mapKey) {
+      if (!mapKey) {
+        imgStatEl.textContent = "Фон: нет карты";
+        imgStatEl.className = "pill warn";
+        return;
+      }
+      const entry = loadedImages.get(mapKey);
+      if (!entry || entry.status === "loading") {
+        imgStatEl.textContent = "Фон: загрузка...";
+        imgStatEl.className = "pill warn";
+      } else if (entry.status === "ok") {
+        imgStatEl.textContent = "Фон: " + mapKey;
+        imgStatEl.className = "pill ok";
+      } else {
+        imgStatEl.textContent = "Фон: не найден";
+        imgStatEl.className = "pill err";
+      }
+    }
+
+    function ensureMapImage(mapKey) {
+      if (!mapKey) {
+        updateImgBadge("");
+        return null;
+      }
+      const existing = loadedImages.get(mapKey);
+      if (existing) {
+        updateImgBadge(mapKey);
+        return existing.status === "ok" ? existing.img : null;
+      }
+
+      let saved = null;
+      try {
+        saved = localStorage.getItem("radar_bg_" + mapKey);
+      } catch (_) {}
+
+      const entry = { status: "loading", img: null };
+      loadedImages.set(mapKey, entry);
+      updateImgBadge(mapKey);
+
+      const img = new Image();
+      img.onload = () => {
+        entry.status = "ok";
+        entry.img = img;
+        updateImgBadge(getActiveMapKey());
+      };
+      img.onerror = () => {
+        entry.status = "err";
+        entry.img = null;
+        updateImgBadge(getActiveMapKey());
+      };
+      img.src = saved || ("/map/" + encodeURIComponent(mapKey));
+      return null;
     }
 
     function computeSquareBounds(data) {
@@ -380,8 +608,7 @@ const HTML_TEMPLATE = `<!doctype html>
       return { minX: cx - span / 2, maxX: cx + span / 2, minY: cy - span / 2, maxY: cy + span / 2 };
     }
 
-    function toCanvas(x, y, b, flipY) {
-      const pad = 34;
+    function toCanvas(x, y, b, flipY, pad) {
       const w = canvas.width - pad * 2;
       const h = canvas.height - pad * 2;
       const u = (x - b.minX) / (b.maxX - b.minX);
@@ -481,6 +708,7 @@ const HTML_TEMPLATE = `<!doctype html>
         for (const k of smoothPlayers.keys()) {
           if (!aliveKeys.has(k)) smoothPlayers.delete(k);
         }
+        ensureMapImage(getActiveMapKey());
         updatePlayerList();
       }
       if (msg.updatedAt) lastTs = msg.updatedAt;
@@ -490,6 +718,7 @@ const HTML_TEMPLATE = `<!doctype html>
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       const gameMap = normalizeMapName(current.map);
+      const mapKey = getActiveMapKey();
       const matched = Boolean(gameMap && mapBounds[gameMap]);
       mapEl.textContent = (gameMap || "-") + (matched ? "" : (gameMap ? " (авто)" : ""));
 
@@ -498,7 +727,17 @@ const HTML_TEMPLATE = `<!doctype html>
         flipBtn.textContent = flipY ? "Ось Y: инверт." : "Ось Y: норм.";
       }
 
-      ctx.strokeStyle = "#162033";
+      const mapImg = mapKey ? ensureMapImage(mapKey) : null;
+      const pad = mapKey ? 0 : 34;
+
+      if (showMapBg && mapImg) {
+        ctx.save();
+        ctx.globalAlpha = 0.92;
+        ctx.drawImage(mapImg, pad, pad, canvas.width - pad * 2, canvas.height - pad * 2);
+        ctx.restore();
+      }
+
+      ctx.strokeStyle = (showMapBg && mapImg) ? "rgba(255, 255, 255, 0.06)" : "#162033";
       ctx.lineWidth = 1;
       for (let i = 0; i <= 8; i++) {
         const g = (canvas.width / 8) * i;
@@ -506,11 +745,13 @@ const HTML_TEMPLATE = `<!doctype html>
         ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(canvas.width, g); ctx.stroke();
       }
 
-      ctx.strokeStyle = "#22324f";
-      ctx.beginPath();
-      ctx.moveTo(canvas.width / 2, 0); ctx.lineTo(canvas.width / 2, canvas.height);
-      ctx.moveTo(0, canvas.height / 2); ctx.lineTo(canvas.width, canvas.height / 2);
-      ctx.stroke();
+      if (!showMapBg || !mapImg) {
+        ctx.strokeStyle = "#22324f";
+        ctx.beginPath();
+        ctx.moveTo(canvas.width / 2, 0); ctx.lineTo(canvas.width / 2, canvas.height);
+        ctx.moveTo(0, canvas.height / 2); ctx.lineTo(canvas.width, canvas.height / 2);
+        ctx.stroke();
+      }
 
       const b = computeSquareBounds(current);
       const localZ = Array.isArray(current.local_p) && current.local_p.length >= 3 ? current.local_p[2] : null;
@@ -522,23 +763,23 @@ const HTML_TEMPLATE = `<!doctype html>
         sp.yaw = lerpAngle(sp.yaw, sp.tyaw, 0.25);
 
         const p = sp.meta;
-        const [cx, cy] = toCanvas(sp.x, sp.y, b, flipY);
+        const [cx, cy] = toCanvas(sp.x, sp.y, b, flipY, pad);
         const rad = ((flipY ? sp.yaw : -sp.yaw) * Math.PI) / 180;
 
         if (showCones) {
           ctx.fillStyle = p.self
-            ? "rgba(79, 247, 168, 0.14)"
-            : (p.enemy ? "rgba(255, 87, 115, 0.14)" : "rgba(72, 184, 255, 0.12)");
+            ? "rgba(79, 247, 168, 0.18)"
+            : (p.enemy ? "rgba(255, 87, 115, 0.18)" : "rgba(72, 184, 255, 0.16)");
           ctx.beginPath();
           ctx.moveTo(cx, cy);
-          ctx.arc(cx, cy, 44, rad - 0.36, rad + 0.36);
+          ctx.arc(cx, cy, 42, rad - 0.36, rad + 0.36);
           ctx.closePath();
           ctx.fill();
         }
 
         ctx.strokeStyle = p.self
-          ? "rgba(79, 247, 168, 0.85)"
-          : (p.enemy ? "rgba(255, 87, 115, 0.85)" : "rgba(72, 184, 255, 0.8)");
+          ? "rgba(79, 247, 168, 0.9)"
+          : (p.enemy ? "rgba(255, 87, 115, 0.9)" : "rgba(72, 184, 255, 0.85)");
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(cx, cy);
@@ -568,7 +809,7 @@ const HTML_TEMPLATE = `<!doctype html>
           const label = String(p.name || "Player") + " [" + String(p.hp ?? 0) + "]";
           ctx.font = "12px system-ui, sans-serif";
           ctx.textAlign = "center";
-          ctx.fillStyle = "rgba(9, 13, 20, 0.78)";
+          ctx.fillStyle = "rgba(9, 13, 20, 0.82)";
           const tw = ctx.measureText(label).width;
           ctx.fillRect(cx - tw / 2 - 4, cy - 26, tw + 8, 16);
           ctx.fillStyle = "#e6eefb";
@@ -577,9 +818,9 @@ const HTML_TEMPLATE = `<!doctype html>
       }
 
       if (Array.isArray(current.bomb) && current.bomb.length >= 2) {
-        const [bx, by] = toCanvas(current.bomb[0], current.bomb[1], b, flipY);
+        const [bx, by] = toCanvas(current.bomb[0], current.bomb[1], b, flipY, pad);
         const pulse = 9 + Math.sin(nowMs / 180) * 4;
-        ctx.strokeStyle = "rgba(255, 196, 61, 0.65)";
+        ctx.strokeStyle = "rgba(255, 196, 61, 0.75)";
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(bx, by, pulse, 0, Math.PI * 2);
@@ -660,7 +901,7 @@ function setCors(res) {
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Radar-Token");
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   setCors(res);
 
   if (req.method === "OPTIONS") {
@@ -692,6 +933,28 @@ const server = http.createServer((req, res) => {
       "Cache-Control": "no-store",
     });
     res.end(makeEnvelope());
+    return;
+  }
+
+  if (req.method === "GET" && pathname.startsWith("/map/")) {
+    const rawName = decodeURIComponent(pathname.slice(5)).toLowerCase().trim();
+    const safeName = rawName.replace(/[^a-z0-9_]/g, "");
+    if (!safeName || !MAP_BOUNDS[safeName]) {
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+      res.end("Map not found");
+      return;
+    }
+    const imgData = await resolveMapImage(safeName);
+    if (!imgData) {
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+      res.end("Map image unavailable");
+      return;
+    }
+    res.writeHead(200, {
+      "Content-Type": imgData.contentType,
+      "Cache-Control": "public, max-age=86400",
+    });
+    res.end(imgData.buf);
     return;
   }
 
