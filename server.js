@@ -3,8 +3,6 @@ const http = require("http");
 const PORT = process.env.PORT || 8787;
 const TOKEN = process.env.RADAR_TOKEN || "";
 
-// Approximate world XY bounding boxes for common competitive & Wingman/practice maps.
-// You can tune or add any map here if coordinates sit outside these bounds.
 const MAP_BOUNDS = {
   de_mirage:   { minX: -3200, maxX: 2200,  minY: -3400, maxY: 1800,  flipY: false },
   de_dust2:    { minX: -2400, maxX: 2200,  minY: -1200, maxY: 3400,  flipY: false },
@@ -94,7 +92,7 @@ const HTML_PAGE = `<!doctype html>
     const ageEl = document.getElementById("age");
     const connEl = document.getElementById("conn");
 
-    let mapBounds = ${JSON.stringify(MAP_BOUNDS)};
+    let mapBounds = __MAP_BOUNDS_JSON__;
     let current = { map: "-", players: [], bomb: null, local_p: null, yaw: 0 };
     let lastTs = 0;
     let manualFlipY = null;
@@ -189,7 +187,6 @@ const HTML_PAGE = `<!doctype html>
         flipBtn.textContent = flipY ? "Ось Y: инверт." : "Ось Y: норм.";
       }
 
-      // Сетка координат
       ctx.strokeStyle = "#1e2432";
       ctx.lineWidth = 1;
       for (let i = 0; i <= 8; i++) {
@@ -198,7 +195,6 @@ const HTML_PAGE = `<!doctype html>
         ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(canvas.width, g); ctx.stroke();
       }
 
-      // Центральные оси
       ctx.strokeStyle = "#2b3448";
       ctx.beginPath();
       ctx.moveTo(canvas.width / 2, 0); ctx.lineTo(canvas.width / 2, canvas.height);
@@ -229,7 +225,7 @@ const HTML_PAGE = `<!doctype html>
         ctx.fillStyle = "#e6e9ef";
         ctx.font = "12px system-ui, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(\`\${p.name || "Player"} (\${p.hp ?? 0})\`, cx, cy - 12);
+        ctx.fillText(String(p.name || "Player") + " (" + String(p.hp ?? 0) + ")", cx, cy - 12);
       }
 
       if (Array.isArray(current.bomb) && current.bomb.length >= 2) {
@@ -273,10 +269,14 @@ const HTML_PAGE = `<!doctype html>
 </body>
 </html>`;
 
+function renderHtmlPage() {
+  return HTML_PAGE.replace("__MAP_BOUNDS_JSON__", JSON.stringify(MAP_BOUNDS));
+}
+
 const server = http.createServer((req, res) => {
   if (req.method === "GET" && req.url === "/") {
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(HTML_PAGE);
+    res.end(renderHtmlPage());
     return;
   }
 
