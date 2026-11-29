@@ -131,13 +131,115 @@ function pickPos() {
   return null;
 }
 
+function normalizeNadeType(raw) {
+  if (typeof raw === "number") {
+    if (raw === 45) return "smoke";
+    if (raw === 44) return "he";
+    if (raw === 43) return "flash";
+    if (raw === 46) return "molotov";
+    if (raw === 48) return "incendiary";
+    if (raw === 47) return "decoy";
+    return "unknown";
+  }
+  const s = String(raw || "").toLowerCase().trim();
+  if (!s) return "unknown";
+  if (s.includes("smoke") || s === "sm" || s === "smk") return "smoke";
+  if (s.includes("inferno") || s.includes("fire") || s.includes("burn")) return "fire";
+  if (s.includes("molotov") || s.includes("molo") || s === "ml") return "molotov";
+  if (s.includes("inc") || s === "in") return "incendiary";
+  if (s.includes("flash") || s === "fl") return "flash";
+  if (s.includes("decoy") || s === "dc") return "decoy";
+  if (s.includes("he") || s.includes("frag") || s.includes("explos")) return "he";
+  return "unknown";
+}
+
+function normalizeNades(parsed) {
+  const out = [];
+  const rawList = Array.isArray(parsed.nades)
+    ? parsed.nades
+    : (Array.isArray(parsed.grenades) ? parsed.grenades : (Array.isArray(parsed.projectiles) ? parsed.projectiles : []));
+
+  for (let i = 0; i < rawList.length; i++) {
+    const nd = rawList[i];
+    if (!nd || typeof nd !== "object") continue;
+    const pos = pickPos(nd.pos, nd.origin, nd);
+    if (!pos) continue;
+
+    const rawType = nd.type ?? nd.kind ?? nd.nade_type ?? nd.name ?? nd.class ?? nd.classname ?? nd.weapon ?? nd.item_id;
+    const rawStr = String(rawType || "").toLowerCase();
+    const type = normalizeNadeType(rawType);
+
+    let flying;
+    if (
+      nd.popped === true || nd.active === true || nd.detonated === true ||
+      nd.did_smoke === true || nd.bloomed === true || nd.is_active === true ||
+      nd.state === "active" || nd.state === "popped" || nd.state === "cloud" || nd.state === "smoke" ||
+      rawStr.includes("cloud") || rawStr.includes("active") || rawStr.includes("pop") || rawStr.includes("effect")
+    ) {
+      flying = false;
+    } else if (typeof nd.flying === "boolean") {
+      flying = nd.flying;
+    } else if (typeof nd.in_air === "boolean") {
+      flying = nd.in_air;
+    } else if (type === "smoke" || type === "fire") {
+      flying = false;
+    } else {
+      flying = true;
+    }
+
+    out.push({
+      id: nd.id ?? nd.ent_id ?? nd.index ?? (type + ":" + i),
+      type,
+      pos,
+      flying,
+      radius: pickNumber(nd.radius),
+      time_left: pickNumber(nd.time_left, nd.left, nd.duration_left),
+    });
+  }
+
+  if (Array.isArray(parsed.smokes)) {
+    for (let i = 0; i < parsed.smokes.length; i++) {
+      const s = parsed.smokes[i];
+      const pos = pickPos(s && s.pos, s && s.origin, s);
+      if (!pos) continue;
+      out.push({
+        id: (s && (s.id ?? s.ent_id)) ?? ("smoke_arr:" + i),
+        type: "smoke",
+        pos,
+        flying: false,
+        radius: pickNumber(s && s.radius),
+        time_left: pickNumber(s && s.time_left, s && s.left),
+      });
+    }
+  }
+
+  const fireArr = Array.isArray(parsed.fires) ? parsed.fires : (Array.isArray(parsed.infernos) ? parsed.infernos : null);
+  if (fireArr) {
+    for (let i = 0; i < fireArr.length; i++) {
+      const f = fireArr[i];
+      const pos = pickPos(f && f.pos, f && f.origin, f);
+      if (!pos) continue;
+      out.push({
+        id: (f && (f.id ?? f.ent_id)) ?? ("fire_arr:" + i),
+        type: "fire",
+        pos,
+        flying: false,
+        radius: pickNumber(f && f.radius),
+        time_left: pickNumber(f && f.time_left, f && f.left),
+      });
+    }
+  }
+
+  return out;
+}
+
 function fetchBinary(url, redirectsLeft) {
   return new Promise((resolve) => {
     const mod = url.startsWith("https://") ? https : http;
     const req = mod.get(
       url,
       {
-        headers: { "User-Agent": "cs2-web-radar/4.0" },
+        headers: { "User-Agent": "cs2-web-radar/4.1" },
         timeout: 7000,
       },
       (res) => {
@@ -794,6 +896,7 @@ const HTML_TEMPLATE = `<!doctype html>
     const smoothPlayers = new Map();
     const trails = new Map();
     const nadeTrails = new Map();
+    const smokeMotion = new Map();
     const deathMarks = new Map();
     const prevAlive = new Map();
     const loadedImages = new Map();
@@ -829,7 +932,21 @@ const HTML_TEMPLATE = `<!doctype html>
       inc:        { fill: "#ff8c38", stroke: "#ffe08a", tag: "IN" },
       incendiary: { fill: "#ff8c38", stroke: "#ffe08a", tag: "IN" },
       decoy:      { fill: "#9ca3af", stroke: "#e5e7eb", tag: "DC" },
+      unknown:    { fill: "#94a3b8", stroke: "#cbd5e1", tag: "GR" },
     };
+
+    function classifyNadeType(raw) {
+      const s = String(raw || "").toLowerCase().trim();
+      if (!s) return "unknown";
+      if (s.includes("smoke") || s === "sm" || s === "smk") return "smoke";
+      if (s.includes("inferno") || s.includes("fire") || s.includes("burn")) return "fire";
+      if (s.includes("molotov") || s.includes("molo") || s === "ml") return "molotov";
+      if (s.includes("inc") || s === "in") return "incendiary";
+      if (s.includes("flash") || s === "fl") return "flash";
+      if (s.includes("decoy") || s === "dc") return "decoy";
+      if (s.includes("he") || s.includes("frag") || s.includes("explos")) return "he";
+      return "unknown";
+    }
 
     function setupHiDpi() {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -1471,25 +1588,53 @@ const HTML_TEMPLATE = `<!doctype html>
       }
     }
 
-    function updateNadeTrails(nades) {
+    function updateNadeState(nades) {
       const now = Date.now();
       const activeIds = new Set();
+      const activeSmokeIds = new Set();
+
       for (let i = 0; i < nades.length; i++) {
         const nd = nades[i];
         if (!Array.isArray(nd.pos) || nd.pos.length < 2) continue;
-        const isFlying = Boolean(nd.flying) || (nd.type !== "smoke" && nd.type !== "fire");
+        const nt = classifyNadeType(nd.type);
+        const nid = nd.id !== undefined ? String(nd.id) : (nt + ":" + i);
+
+        if (nt === "smoke") {
+          activeSmokeIds.add(nid);
+          const prev = smokeMotion.get(nid);
+          if (!prev) {
+            smokeMotion.set(nid, { x: nd.pos[0], y: nd.pos[1], movedAt: now });
+          } else {
+            const d = Math.hypot(nd.pos[0] - prev.x, nd.pos[1] - prev.y);
+            if (d >= 8) {
+              prev.x = nd.pos[0];
+              prev.y = nd.pos[1];
+              prev.movedAt = now;
+            }
+          }
+        }
+
+        const isStillSmoke = nt === "smoke" && smokeMotion.has(nid) && (now - smokeMotion.get(nid).movedAt >= 450);
+        const isFlying = (nt === "fire")
+          ? false
+          : (nt === "smoke" ? (Boolean(nd.flying) && !isStillSmoke) : (nd.flying !== false));
+
         if (!isFlying) continue;
-        const nid = nd.id !== undefined ? String(nd.id) : (String(nd.type || "g") + ":" + i);
         activeIds.add(nid);
         let tr = nadeTrails.get(nid);
-        if (!tr) { tr = { type: String(nd.type || "he").toLowerCase(), pts: [] }; nadeTrails.set(nid, tr); }
-        tr.type = String(nd.type || "he").toLowerCase();
+        if (!tr) { tr = { type: nt, pts: [] }; nadeTrails.set(nid, tr); }
+        tr.type = nt;
         const last = tr.pts[tr.pts.length - 1];
         if (!last || Math.hypot(nd.pos[0] - last[0], nd.pos[1] - last[1]) > 14) {
           tr.pts.push([nd.pos[0], nd.pos[1], now]);
           if (tr.pts.length > 26) tr.pts.shift();
         }
       }
+
+      for (const k of smokeMotion.keys()) {
+        if (!activeSmokeIds.has(k)) smokeMotion.delete(k);
+      }
+
       for (const [k, tr] of nadeTrails.entries()) {
         while (tr.pts.length && now - tr.pts[0][2] > 2600) tr.pts.shift();
         if (!tr.pts.length && !activeIds.has(k)) nadeTrails.delete(k);
@@ -1513,6 +1658,7 @@ const HTML_TEMPLATE = `<!doctype html>
           deathMarks.clear();
           trails.clear();
           nadeTrails.clear();
+          smokeMotion.clear();
           if (prevMap !== current.map) {
             smoothPlayers.clear();
             bgCacheSig = "";
@@ -1587,6 +1733,7 @@ const HTML_TEMPLATE = `<!doctype html>
           deathMarks.clear();
           trails.clear();
           nadeTrails.clear();
+          smokeMotion.clear();
         }
 
         for (const k of smoothPlayers.keys()) {
@@ -1596,7 +1743,7 @@ const HTML_TEMPLATE = `<!doctype html>
           }
         }
 
-        updateNadeTrails(current.nades || []);
+        updateNadeState(current.nades || []);
 
         const mk = getActiveMapKey();
         const bObj = mk ? mapBounds[mk] : null;
@@ -1694,6 +1841,7 @@ const HTML_TEMPLATE = `<!doctype html>
       ctx.drawImage(bgCanvas, 0, 0);
 
       const invZ = (1 / Math.sqrt(camZoom)) * (Number(sizeSlider.value) / 100);
+      const worldToPx = (LOGICAL_SIZE - pad * 2) / Math.max(1, b.maxX - b.minX);
       const bObj = getActiveBoundsObj();
       if (showSites && bObj && bObj.sites) {
         for (const [label, coords] of Object.entries(bObj.sites)) {
@@ -1723,7 +1871,7 @@ const HTML_TEMPLATE = `<!doctype html>
         const now = Date.now();
         for (const tr of nadeTrails.values()) {
           if (tr.pts.length < 2) continue;
-          const st = NADE_STYLE[tr.type] || NADE_STYLE.he;
+          const st = NADE_STYLE[tr.type] || NADE_STYLE.unknown;
           ctx.save();
           ctx.setLineDash([4 * invZ, 4 * invZ]);
           ctx.strokeStyle = st.stroke;
@@ -1742,36 +1890,58 @@ const HTML_TEMPLATE = `<!doctype html>
       }
 
       const nades = current.nades || [];
-      for (const nd of nades) {
+      const nowWall = Date.now();
+      for (let i = 0; i < nades.length; i++) {
+        const nd = nades[i];
         if (!Array.isArray(nd.pos) || nd.pos.length < 2) continue;
         const [nx, ny] = toCanvas(nd.pos[0], nd.pos[1], b, flipY, pad);
-        const nt = String(nd.type || "").toLowerCase();
-        const isFlying = Boolean(nd.flying) || (nt !== "smoke" && nt !== "fire");
+        const nt = classifyNadeType(nd.type);
+        const nid = nd.id !== undefined ? String(nd.id) : (nt + ":" + i);
+        const isStillSmoke = nt === "smoke" && smokeMotion.has(nid) && (nowWall - smokeMotion.get(nid).movedAt >= 450);
+        const isFlying = (nt === "fire")
+          ? false
+          : (nt === "smoke" ? (Boolean(nd.flying) && !isStillSmoke) : (nd.flying !== false));
 
         if (!isFlying && nt === "smoke") {
-          const grad = ctx.createRadialGradient(nx, ny, 3, nx, ny, 24);
-          grad.addColorStop(0, "rgba(210, 224, 245, 0.46)");
-          grad.addColorStop(1, "rgba(160, 180, 210, 0.16)");
+          const wr = (typeof nd.radius === "number" && nd.radius > 20) ? nd.radius : 155;
+          const sr = Math.max(18, wr * worldToPx);
+          const grad = ctx.createRadialGradient(nx, ny, sr * 0.15, nx, ny, sr);
+          grad.addColorStop(0, "rgba(218, 232, 250, 0.58)");
+          grad.addColorStop(0.7, "rgba(184, 202, 226, 0.42)");
+          grad.addColorStop(1, "rgba(148, 168, 196, 0.18)");
           ctx.fillStyle = grad;
-          ctx.strokeStyle = "rgba(220, 234, 255, 0.75)";
-          ctx.lineWidth = 1.5 / camZoom;
+          ctx.strokeStyle = "rgba(226, 238, 255, 0.82)";
+          ctx.lineWidth = 1.6 / camZoom;
           ctx.beginPath();
-          ctx.arc(nx, ny, 24, 0, Math.PI * 2);
+          ctx.arc(nx, ny, sr, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-        } else if (!isFlying && nt === "fire") {
-          const grad = ctx.createRadialGradient(nx, ny, 2, nx, ny, 21);
-          grad.addColorStop(0, "rgba(255, 145, 42, 0.54)");
+
+          ctx.save();
+          ctx.translate(nx, ny);
+          if (camRot !== 0) ctx.rotate(-camRot);
+          ctx.fillStyle = "rgba(235, 245, 255, 0.9)";
+          ctx.font = "800 " + (9.5 * invZ).toFixed(1) + "px Inter, system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          const label = typeof nd.time_left === "number" ? (nd.time_left.toFixed(0) + "s") : "SMOKE";
+          ctx.fillText(label, 0, 0);
+          ctx.restore();
+        } else if (!isFlying && (nt === "fire" || nt === "molotov" || nt === "incendiary")) {
+          const wr = (typeof nd.radius === "number" && nd.radius > 20) ? nd.radius : 135;
+          const fr = Math.max(16, wr * worldToPx);
+          const grad = ctx.createRadialGradient(nx, ny, fr * 0.12, nx, ny, fr);
+          grad.addColorStop(0, "rgba(255, 145, 42, 0.56)");
           grad.addColorStop(1, "rgba(255, 62, 24, 0.18)");
           ctx.fillStyle = grad;
-          ctx.strokeStyle = "rgba(255, 174, 62, 0.88)";
-          ctx.lineWidth = 1.5 / camZoom;
+          ctx.strokeStyle = "rgba(255, 174, 62, 0.9)";
+          ctx.lineWidth = 1.6 / camZoom;
           ctx.beginPath();
-          ctx.arc(nx, ny, 21, 0, Math.PI * 2);
+          ctx.arc(nx, ny, fr, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
         } else {
-          const st = NADE_STYLE[nt] || NADE_STYLE.he;
+          const st = NADE_STYLE[nt] || NADE_STYLE.unknown;
           ctx.fillStyle = st.fill;
           ctx.strokeStyle = "#080c14";
           ctx.lineWidth = 1.5 * invZ;
@@ -2239,7 +2409,7 @@ const server = http.createServer(async (req, res) => {
             round_num: nextRoundNum !== null ? nextRoundNum : latest.round_num,
             round_left: nextRoundLeft,
             freezetime: nextFreeze,
-            nades: Array.isArray(parsed.nades) ? parsed.nades : [],
+            nades: normalizeNades(parsed),
           };
           lastUpdateAt = Date.now();
           packetCount += 1;
