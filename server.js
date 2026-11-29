@@ -530,7 +530,7 @@ function fetchBinary(url, redirectsLeft) {
     const req = mod.get(
       url,
       {
-        headers: { "User-Agent": "cs2-web-radar/5.1" },
+        headers: { "User-Agent": "cs2-web-radar/5.2" },
         timeout: 7000,
       },
       (res) => {
@@ -1444,7 +1444,15 @@ const HTML_TEMPLATE = `<!doctype html>
         const saved = localStorage.getItem("cs2_radar_lang");
         if (saved === "en" || saved === "ru") return saved;
       } catch (_) {}
-      return "ru";
+      const langs = Array.isArray(navigator.languages) && navigator.languages.length
+        ? navigator.languages
+        : [navigator.language || navigator.userLanguage || ""];
+      for (let i = 0; i < langs.length; i++) {
+        const code = String(langs[i] || "").toLowerCase();
+        if (code.startsWith("ru")) return "ru";
+        if (code.startsWith("en")) return "en";
+      }
+      return "en";
     }
     let currentLang = getInitialLang();
     function tr(key) {
