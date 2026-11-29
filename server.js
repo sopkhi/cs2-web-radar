@@ -546,14 +546,11 @@ function updateRoomKillfeed(r, players) {
   }
 
   if (victims.length > 0 && victims.length <= 5) {
-    for (let i = 0; i < victimif (victims.length > 0 && victims.length <= 5) {
     for (let i = 0; i < victims.length; i++) {
       const v = victims[i];
       if (r.killfeed.some((ex) => ex.fromEvent && ex.victim === v.name && (now - ex.at) < 3500)) {
         continue;
       }
-      let killer = null;s.length; i++) {
-      const v = victims[i];
       let killer = null;
       for (let j = 0; j < killers.length; j++) {
         if (killers[j] && killers[j].name !== v.name && (killers[j].team === 0 || v.team === 0 || killers[j].team !== v.team)) {
