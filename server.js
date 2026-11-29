@@ -152,7 +152,37 @@ function getRoom(roomId) {
         score_t: null,
         round_num: null,
         round_left: null,
+        freezetime: false,bomb: null,
+        bomb_dropped: null,
+        bomb_left: null,
+        bomb_defusing: false,
+        bomb_defuse_left: null,
+        bomb_can_defuse: null,
+        bomb_planting: null,
+        bomb_planted_at: 0,
+        score_ct: null,
+        score_t: null,
+        round_num: null,
+        round_left: null,
         freezetime: false,
+        nades: [],
+        dropped_weapons: [],
+        shots_ev: [],
+        round_reset_at: 0,
+        killfeed: [],
+        viewers: 0,
+      },
+      lastUpdateAt: 0,
+      lastActiveAt: Date.now(),
+      packetCount: 0,
+      clients: new Set(),
+      nadeTracker: new Map(),
+      prevPlayers: new Map(),
+      killfeed: [],
+      seenKillIds: new Set(),
+      prevRoundNum: null,
+      prevFreezetime: false,
+      prevRoundResetAt: 0,
         nades: [],
         killfeed: [],
         viewers: 0,
@@ -309,7 +339,15 @@ function processRoomNades(r, parsed) {
     }
 
     items.push({
+      id: nd.items.push({
       id: nd.id ?? nd.ent_id ?? nd.index ?? null,
+      type,
+      pos,
+      flying,
+      radius: pickNumber(nd.radius),
+      time_left: pickNumber(nd.time_left, nd.left, nd.duration_left),
+      points: Array.isArray(nd.points) ? nd.points.slice(0, 32) : null,
+    });id ?? nd.ent_id ?? nd.index ?? null,
       type,
       pos,
       flying,
@@ -420,7 +458,16 @@ function processRoomNades(r, parsed) {
       out.push({
         id: it.id ?? trackKey,
         type: it.type,
+        pos: it.pos,out.push({
+        id: it.id ?? trackKey,
+        type: it.type,
         pos: it.pos,
+        flying: finalFlying,
+        radius: it.radius,
+        time_left: timeLeft,
+        duration: tr.duration,
+        points: it.points || null,
+      });
         flying: finalFlying,
         radius: it.radius,
         time_left: timeLeft,
@@ -446,6 +493,41 @@ function processRoomNades(r, parsed) {
   }
 
   return out;
+}
+
+function updateRoomKillfeed(r, players) {function mergeRoomEventKills(r, killsEv) {
+  if (!Array.isArray(killsEv) || !killsEv.length) return;
+  const now = Date.now();
+  for (let i = killsEv.length - 1; i >= 0; i--) {
+    const k = killsEv[i];
+    if (!k || typeof k !== "object" || !k.victim) continue;
+    const eid = "ev:" + String(k.id ?? (String(k.killer || "") + ":" + String(k.victim) + ":" + String(k.at || "")));
+    if (r.seenKillIds.has(eid)) continue;
+    r.seenKillIds.add(eid);
+    if (r.seenKillIds.size > 200) {
+      const first = r.seenKillIds.values().next().value;
+      if (first) r.seenKillIds.delete(first);
+    }
+    const vName = String(k.victim);
+    r.killfeed = r.killfeed.filter((ex) => !(ex.victim === vName && !ex.fromEvent && (now - ex.at) < 4000));
+    r.killfeed.unshift({
+      id: killSeq++,
+      fromEvent: true,
+      killer: String(k.killer || ""),
+      killerTeam: typeof k.killer_team === "number" ? k.killer_team : 0,
+      killerEnemy: false,
+      victim: vName,
+      victimTeam: typeof k.victim_team === "number" ? k.victim_team : 0,
+      victimEnemy: false,
+      weapon: String(k.weapon || ""),
+      headshot: Boolean(k.headshot),
+      penetrated: Boolean(k.penetrated),
+      noscope: Boolean(k.noscope),
+      thrusmoke: Boolean(k.thrusmoke),
+      at: now,
+    });
+  }
+  r.killfeed = r.killfeed.filter((k) => (now - k.at) < 16000).slice(0, 6);
 }
 
 function updateRoomKillfeed(r, players) {
@@ -500,7 +582,13 @@ function updateRoomKillfeed(r, players) {
   }
 
   if (victims.length > 0 && victims.length <= 5) {
+    for (let i = 0; i < victimif (victims.length > 0 && victims.length <= 5) {
     for (let i = 0; i < victims.length; i++) {
+      const v = victims[i];
+      if (r.killfeed.some((ex) => ex.fromEvent && ex.victim === v.name && (now - ex.at) < 3500)) {
+        continue;
+      }
+      let killer = null;s.length; i++) {
       const v = victims[i];
       let killer = null;
       for (let j = 0; j < killers.length; j++) {
@@ -905,7 +993,22 @@ const HTML_TEMPLATE = `<!doctype html>
       box-shadow: 0 0 22px rgba(255, 174, 43, 0.2);
     }
     .c4bar-wrap.show { display: flex; }
+    .c4-tag { font-weight: 800; font-size: 12px.c4bar-wrap.show { display: flex; }
+    .c4bar-wrap.defuse-ok { border-color: rgba(79, 247, 168, 0.78); background: rgba(12, 34, 28, 0.94); }
+    .c4bar-wrap.defuse-no { border-color: rgba(255, 87, 115, 0.82); background: rgba(38, 14, 20, 0.94); }
+    .c4bar-wrap.planting { border-color: rgba(255, 202, 87, 0.72); background: rgba(34, 26, 12, 0.94); }
     .c4-tag { font-weight: 800; font-size: 12px; letter-spacing: 0.06em; color: #ffca57; white-space: nowrap; }
+    .c4-tracks { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .c4-track { width: 100%; height: 8px; background: #231813; border-radius: 999px; overflow: hidden; }
+    .c4-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff5773, #ffb838); transition: width 0.1s linear; }
+    .c4-def-track { width: 100%; height: 6px; background: #141e2e; border-radius: 999px; overflow: hidden; display: none; }
+    .c4-def-track.show { display: block; }
+    .c4-def-fill { height: 100%; width: 0%; background: #4ff7a8; transition: width 0.1s linear; }
+    .c4-def-badge { display: none; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+    .c4-def-badge.show { display: inline-block; }
+    .c4-def-badge.ok { background: rgba(79, 247, 168, 0.18); color: #4ff7a8; border: 1px solid rgba(79, 247, 168, 0.55); }
+    .c4-def-badge.no { background: rgba(255, 87, 115, 0.2); color: #ff6b84; border: 1px solid rgba(255, 87, 115, 0.6); }
+    .c4-time { font-weight: 800; font-size: 14px; min-width: 58px; text-align: right; color: #fff; }; letter-spacing: 0.06em; color: #ffca57; white-space: nowrap; }
     .c4-track { flex: 1; height: 8px; background: #231813; border-radius: 999px; overflow: hidden; }
     .c4-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff5773, #ffb838); transition: width 0.1s linear; }
     .c4-time { font-weight: 800; font-size: 14px; min-width: 58px; text-align: right; color: #fff; }
@@ -1208,6 +1311,13 @@ const HTML_TEMPLATE = `<!doctype html>
     .gtag.reload { color: #ffca57; background: rgba(255, 184, 56, 0.18); }
     .gtag.flash { color: #ffffff; background: rgba(255, 255, 255, 0.22); }
     .gtag.duck { color: #9cd4ff; background: rgba(94, 184, 255, 0.15); }
+    .gtag.plant { color: #ffd66b; background: rgba(255, 198, 66, 0.22); }
+    .gtag.walk { color: #9ab3d8; background: rgba(148, 163, 184, 0.14); }
+    .gtag.air { color: #7dd3fc; background: rgba(125, 211, 252, 0.16); }
+    .gtag.clip { color: #a7f3d0; background: rgba(79, 247, 168, 0.12); }
+    .gtag.clip-low { color: #ff8096; background: rgba(255, 87, 115, 0.22); }
+    .kf-flag { padding: 1px 4px; border-radius: 3px; font-size: 9px; font-weight: 900; background: rgba(255, 202, 87, 0.2); color: #ffd36b; }
+    .kf-hs { background: rgba(255, 87, 115, 0.24); color: #ff7891; }
     .hpnum { font-weight: 700; font-size: 11px; color: #dce7fa; white-space: nowrap; }
     .hpbar { width: 100%; height: 4px; background: #1b2438; border-radius: 999px; overflow: hidden; }
     .hpfill { height: 100%; border-radius: 999px; transition: width 0.14s linear; }
@@ -1286,7 +1396,21 @@ const HTML_TEMPLATE = `<!doctype html>
   </div>
 
   <div class="c4bar-wrap" id="c4Bar">
+    <span class="c4-t<button id="kfBtn" type="button" class="active">Киллфид</button>
+    <button id="noiseBtn" type="button" class="active">Шум шагов</button>
+    <button id="dropsBtn" type="button" class="active">Дроп пушек</button>
+    <button id="resetTuneBtn" type="button">Сброс</button>
+  </div>
+
+  <div class="c4bar-wrap" id="c4Bar">
     <span class="c4-tag" id="c4Tag">C4 УСТАНОВЛЕНА</span>
+    <div class="c4-tracks">
+      <div class="c4-track"><div class="c4-fill" id="c4Fill"></div></div>
+      <div class="c4-def-track" id="c4DefTrack"><div class="c4-def-fill" id="c4DefFill"></div></div>
+    </div>
+    <span class="c4-def-badge" id="c4DefBadge"></span>
+    <span class="c4-time" id="c4Time">40.0s</span>
+  </div>ag" id="c4Tag">C4 УСТАНОВЛЕНА</span>
     <div class="c4-track"><div class="c4-fill" id="c4Fill"></div></div>
     <span class="c4-time" id="c4Time">40.0s</span>
   </div>
@@ -1400,7 +1524,17 @@ const HTML_TEMPLATE = `<!doctype html>
         flipBtn: "Инверт Y",
         kfBtn: "Киллфид",
         reset: "Сброс",
+        fsBtn: "ПолkfBtn: "Киллфид",
+        noiseBtn: "Шум шагов",
+        dropsBtn: "Дроп пушек",
+        reset: "Сброс",
         fsBtn: "Полный экран",
+        exitClean: "Выход",
+        c4Planted: "C4 УСТАНОВЛЕНА",
+        c4Defusing: "C4: ИДЁТ ДЕФЬЮЗ!",
+        c4Planting: "УСТАНОВКА C4",
+        c4DefOk: "УСПЕЕТ",
+        c4DefNo: "НЕ УСПЕЕТ",ный экран",
         exitClean: "Выход",
         c4Planted: "C4 УСТАНОВЛЕНА",
         c4Defusing: "C4: ИДЁТ ДЕФЬЮЗ!",
@@ -1473,7 +1607,17 @@ const HTML_TEMPLATE = `<!doctype html>
         flipBtn: "Flip Y",
         kfBtn: "Killfeed",
         reset: "Reset",
+        fsBtn:kfBtn: "Killfeed",
+        noiseBtn: "Footsteps",
+        dropsBtn: "Drops",
+        reset: "Reset",
         fsBtn: "Fullscreen",
+        exitClean: "Exit",
+        c4Planted: "C4 PLANTED",
+        c4Defusing: "C4: DEFUSING!",
+        c4Planting: "PLANTING C4",
+        c4DefOk: "IN TIME",
+        c4DefNo: "NO TIME", "Fullscreen",
         exitClean: "Exit",
         c4Planted: "C4 PLANTED",
         c4Defusing: "C4: DEFUSING!",
@@ -1553,7 +1697,10 @@ const HTML_TEMPLATE = `<!doctype html>
     const bgBtn = document.getElementById("bgBtn");
     const flipBtn = document.getElementById("flipBtn");
     const kfBtn = document.getElementById("kfBtn");
-    const resetTuneBtn = document.getElementById("resetTuneBtn");
+    const resetTuneBtn = document.geconst kfBtn = document.getElementById("kfBtn");
+    const noiseBtn = document.getElementById("noiseBtn");
+    const dropsBtn = document.getElementById("dropsBtn");
+    const resetTuneBtn = document.getElementById("resetTuneBtn");tElementById("resetTuneBtn");
     const brightSlider = document.getElementById("brightSlider");
     const contrastSlider = document.getElementById("contrastSlider");
     const sizeSlider = document.getElementById("sizeSlider");
@@ -1588,7 +1735,13 @@ const HTML_TEMPLATE = `<!doctype html>
     const tHeadEl = document.getElementById("tHead");
     const c4BarEl = document.getElementById("c4Bar");
     const c4TagEl = document.getElementById("c4Tag");
+    const c4FillEl = document.geconst c4BarEl = document.getElementById("c4Bar");
+    const c4TagEl = document.getElementById("c4Tag");
     const c4FillEl = document.getElementById("c4Fill");
+    const c4DefTrackEl = document.getElementById("c4DefTrack");
+    const c4DefFillEl = document.getElementById("c4DefFill");
+    const c4DefBadgeEl = document.getElementById("c4DefBadge");
+    const c4TimeEl = document.getElementById("c4Time");tElementById("c4Fill");
     const c4TimeEl = document.getElementById("c4Time");
 
     let mapBounds = __MAP_BOUNDS_JSON__;
@@ -1635,7 +1788,24 @@ const HTML_TEMPLATE = `<!doctype html>
         bomb_planted_at: 0,
         score_ct: null,
         score_t: null,
+        round_num:bomb: null,
+        bomb_dropped: null,
+        bomb_left: null,
+        bomb_defusing: false,
+        bomb_defuse_left: null,
+        bomb_can_defuse: null,
+        bomb_planting: null,
+        bomb_planted_at: 0,
+        score_ct: null,
+        score_t: null,
         round_num: null,
+        round_left: null,
+        freezetime: false,
+        nades: [],
+        dropped_weapons: [],
+        shots_ev: [],
+        round_reset_at: 0,
+        killfeed: [], null,
         round_left: null,
         freezetime: false,
         nades: [],
@@ -1658,7 +1828,10 @@ const HTML_TEMPLATE = `<!doctype html>
     let showMapBg = true;
     let showSites = true;
     let showCallouts = true;
-    let showKillfeed = true;
+    let showKillfeelet showKillfeed = true;
+    let showNoise = true;
+    let showDrops = true;
+    let prevRoundResetAt = 0;d = true;
     let soundEnabled = false;
     let cleanMode = false;
     let followLocal = false;
@@ -1694,7 +1867,10 @@ const HTML_TEMPLATE = `<!doctype html>
     const deathMarks = new Map();
     const prevAlive = new Map();
     const loadedImages = new Map();
-    const loadedAvatars = new Map();
+    const loaconst loadedAvatars = new Map();
+    const slotMap = new Map();
+    const shotFlashes = [];
+    const seenShotSigs = new Set();dedAvatars = new Map();
     const slotMap = new Map();
 
     const LOGICAL_SIZE = 840;
@@ -1778,7 +1954,9 @@ const HTML_TEMPLATE = `<!doctype html>
       lblOffY.textContent = tr("lblOffY");
       bgBtn.textContent = tr("bgBtn");
       flipBtn.textContent = tr("flipBtn");
-      kfBtn.textContent = tr("kfBtn");
+      kfBtn.textContkfBtn.textContent = tr("kfBtn");
+      noiseBtn.textContent = tr("noiseBtn");
+      dropsBtn.textContent = tr("dropsBtn");ent = tr("kfBtn");
       resetTuneBtn.textContent = tr("reset");
       fsBtn.textContent = tr("fsBtn");
       exitCleanBtn.textContent = tr("exitClean");
@@ -1972,7 +2150,24 @@ const HTML_TEMPLATE = `<!doctype html>
     });
 
     kfBtn.addEventListener("click", () => {
+      showKillfeed = !kfBtn.addEventListener("click", () => {
       showKillfeed = !showKillfeed;
+      kfBtn.classList.toggle("active", showKillfeed);
+      if (!showKillfeed) {
+        killfeedEl.innerHTML = "";
+        lastKfSig = "";
+      }
+    });
+
+    noiseBtn.addEventListener("click", () => {
+      showNoise = !showNoise;
+      noiseBtn.classList.toggle("active", showNoise);
+    });
+
+    dropsBtn.addEventListener("click", () => {
+      showDrops = !showDrops;
+      dropsBtn.classList.toggle("active", showDrops);
+    });showKillfeed;
       kfBtn.classList.toggle("active", showKillfeed);
       if (!showKillfeed) {
         killfeedEl.innerHTML = "";
@@ -2532,7 +2727,25 @@ const HTML_TEMPLATE = `<!doctype html>
         }
         if (alive && p.kit) badges += '<span class="gtag kit">KIT</span>';
         if (alive && p.c4) badges += '<span class="gtag c4">C4</span>';
+        if (alive && p.scoped) badges += '<span class="gif (alive && typeof p.clip === "number") {
+          badges += '<span class="gtag ' + (p.clip <= 5 ? "clip-low" : "clip") + '">' + p.clip + '</span>';
+        }
+        if (alive && (p.armor || 0) > 0) {
+          badges += '<span class="gtag">' + (p.helmet ? "KH" : "K") + '</span>';
+        }
+        if (alive && p.kit) badges += '<span class="gtag kit">KIT</span>';
+        if (alive && p.c4) badges += '<span class="gtag c4">C4</span>';
+        if (alive && p.planting) badges += '<span class="gtag plant">PLANT</span>';
         if (alive && p.scoped) badges += '<span class="gtag scope">ZOOM</span>';
+        if (alive && p.reloading) badges += '<span class="gtag reload">RLD</span>';
+        if (alive && (p.flashed || (typeof p.flash_left === "number" && p.flash_left > 0.2))) {
+          const flTxt = (typeof p.flash_left === "number" && p.flash_left > 0.2) ? ("FLASH " + p.flash_left.toFixed(1) + "s") : "FLASH";
+          badges += '<span class="gtag flash">' + flTxt + '</span>';
+        }
+        if (alive && p.walking) badges += '<span class="gtag walk">SHIFT</span>';
+        if (alive && p.in_air) badges += '<span class="gtag air">AIR</span>';
+        if (alive && (p.ducking || p.crouching)) badges += '<span class="gtag duck">DUCK</span>';
+        if (!alive) badges += '<span class="gtag">DEAD</span>';tag scope">ZOOM</span>';
         if (alive && p.reloading) badges += '<span class="gtag reload">RLD</span>';
         if (alive && p.flashed) badges += '<span class="gtag flash">FLASH</span>';
         if (alive && (p.ducking || p.crouching)) badges += '<span class="gtag duck">DUCK</span>';
@@ -2623,7 +2836,22 @@ const HTML_TEMPLATE = `<!doctype html>
         if (k.killer) {
           const kCls = kfTeamClass(k.killerTeam, k.killerEnemy);
           const wepHtml = k.weapon ? '<span class="kf-wep">' + escapeHtml(k.weapon) + '</span>' : '<span class="kf-skull">✕</span>';
-          html += '<div class="kf-row"><span class="' + kCls + '">' + escapeHtml(k.killer) + '</span>' + wepHtml + '<span class="' + vCls + '">' + escapeHtml(k.victim) + '</span></div>';
+          html += '<div class="kf-row">let html = "";
+      for (const k of recent) {
+        const vCls = kfTeamClass(k.victimTeam, k.victimEnemy);
+        let flagsHtml = "";
+        if (k.headshot) flagsHtml += '<span class="kf-flag kf-hs">HS</span>';
+        if (k.penetrated) flagsHtml += '<span class="kf-flag">WB</span>';
+        if (k.noscope) flagsHtml += '<span class="kf-flag">NS</span>';
+        if (k.thrusmoke) flagsHtml += '<span class="kf-flag">SMK</span>';
+        if (k.killer) {
+          const kCls = kfTeamClass(k.killerTeam, k.killerEnemy);
+          const wepHtml = k.weapon ? '<span class="kf-wep">' + escapeHtml(k.weapon) + '</span>' : '<span class="kf-skull">✕</span>';
+          html += '<div class="kf-row"><span class="' + kCls + '">' + escapeHtml(k.killer) + '</span>' + wepHtml + flagsHtml + '<span class="' + vCls + '">' + escapeHtml(k.victim) + '</span></div>';
+        } else {
+          html += '<div class="kf-row"><span class="kf-skull">✕</span>' + flagsHtml + '<span class="' + vCls + '">' + escapeHtml(k.victim) + '</span></div>';
+        }
+      }<span class="' + kCls + '">' + escapeHtml(k.killer) + '</span>' + wepHtml + '<span class="' + vCls + '">' + escapeHtml(k.victim) + '</span></div>';
         } else {
           html += '<div class="kf-row"><span class="kf-skull">✕</span><span class="' + vCls + '">' + escapeHtml(k.victim) + '</span></div>';
         }
@@ -2814,7 +3042,46 @@ const HTML_TEMPLATE = `<!doctype html>
           || (Boolean(current.freezetime) && !prevFreezetime);
         prevRoundNum = typeof rNum === "number" ? rNum : prevRoundNum;
         prevFreezetime = Boolean(current.freezetime);
+const rNum = current.round_num;
+        const nextResetAt = typeof current.round_reset_at === "number" ? current.round_reset_at : 0;
+        const resetTriggered = nextResetAt > 0 && nextResetAt !== prevRoundResetAt;
+        if (nextResetAt > 0) prevRoundResetAt = nextResetAt;
 
+        const newRound = (typeof rNum === "number" && prevRoundNum !== null && rNum !== prevRoundNum)
+          || (Boolean(current.freezetime) && !prevFreezetime)
+          || resetTriggered;
+        prevRoundNum = typeof rNum === "number" ? rNum : prevRoundNum;
+        prevFreezetime = Boolean(current.freezetime);
+
+        if ((prevMap && current.map && prevMap !== current.map) || newRound) {
+          deathMarks.clear();
+          trails.clear();
+          nadeTrails.clear();
+          smokeMotion.clear();
+          shotFlashes.length = 0;
+          seenShotSigs.clear();
+          if (prevMap !== current.map) {
+            smoothPlayers.clear();
+            bgCacheSig = "";
+          }
+        }
+
+        if (Array.isArray(current.shots_ev) && current.shots_ev.length) {
+          const nowS = Date.now();
+          for (let i = 0; i < current.shots_ev.length; i++) {
+            const sh = current.shots_ev[i];
+            if (!sh || !Array.isArray(sh.pos) || sh.pos.length < 2) continue;
+            const sig = String(sh.name || "") + ":" + String(sh.at || "");
+            if (seenShotSigs.has(sig)) continue;
+            seenShotSigs.add(sig);
+            if (seenShotSigs.size > 120) {
+              const first = seenShotSigs.values().next().value;
+              if (first) seenShotSigs.delete(first);
+            }
+            shotFlashes.push({ x: sh.pos[0], y: sh.pos[1], yaw: Number(sh.yaw) || 0, at: nowS });
+            if (shotFlashes.length > 24) shotFlashes.shift();
+          }
+        }
         if ((prevMap && current.map && prevMap !== current.map) || newRound) {
           deathMarks.clear();
           trails.clear();
@@ -2928,7 +3195,84 @@ const HTML_TEMPLATE = `<!doctype html>
       if (typeof current.bomb_left === "number" && current.bomb_left >= 0) {
         const elapsed = lastTs ? (Date.now() - lastTs) / 1000 : 0;
         left = Math.max(0, current.bomb_left - elapsed);
+      } else if (current.bomb_pfunction updateBombBanner() {
+      const hasPlanted = Array.isArray(current.bomb) && current.bomb.length >= 2;
+      const planting = !hasPlanted && current.bomb_planting && typeof current.bomb_planting === "object" ? current.bomb_planting : null;
+
+      if (!hasPlanted && !planting) {
+        c4BarEl.className = "c4bar-wrap";
+        c4DefTrackEl.className = "c4-def-track";
+        c4DefBadgeEl.className = "c4-def-badge";
+        return;
+      }
+
+      if (planting) {
+        c4BarEl.className = "c4bar-wrap show planting";
+        c4DefTrackEl.className = "c4-def-track";
+        c4DefBadgeEl.className = "c4-def-badge";
+        const elapsed = lastTs ? (Date.now() - lastTs) / 1000 : 0;
+        const pLeft = typeof planting.left === "number" ? Math.max(0, planting.left - elapsed) : null;
+        c4TagEl.textContent = tr("c4Planting") + (planting.name ? (" (" + planting.name + ")") : "");
+        c4TimeEl.textContent = pLeft !== null ? (pLeft.toFixed(1) + "s") : "PLANT";
+        const pct = pLeft !== null ? Math.max(0, Math.min(100, ((3.1 - pLeft) / 3.1) * 100)) : 50;
+        c4FillEl.style.width = pct + "%";
+        c4FillEl.style.background = "linear-gradient(90deg, #ffca57, #ff8a3d)";
+        return;
+      }
+
+      const elapsed = lastTs ? (Date.now() - lastTs) / 1000 : 0;
+      let left = null;
+      if (typeof current.bomb_left === "number" && current.bomb_left >= 0) {
+        left = Math.max(0, current.bomb_left - elapsed);
       } else if (current.bomb_planted_at) {
+        left = Math.max(0, 40 - (Date.now() - current.bomb_planted_at) / 1000);
+      }
+
+      let defLeft = null;
+      if (current.bomb_defusing && typeof current.bomb_defuse_left === "number" && current.bomb_defuse_left >= 0) {
+        defLeft = Math.max(0, current.bomb_defuse_left - elapsed);
+      }
+
+      let canDefuse = current.bomb_can_defuse;
+      if (canDefuse === null && defLeft !== null && left !== null) {
+        canDefuse = defLeft < left;
+      }
+
+      if (current.bomb_defusing) {
+        c4BarEl.className = "c4bar-wrap show " + (canDefuse === false ? "defuse-no" : "defuse-ok");
+      } else {
+        c4BarEl.className = "c4bar-wrap show";
+      }
+
+      if (left !== null) {
+        if (left <= 10 && !c4Warn10Fired) { c4Warn10Fired = true; playAlert("c4_10"); }
+        if (left <= 5 && !c4Warn5Fired) { c4Warn5Fired = true; playAlert("c4_5"); }
+        c4TimeEl.textContent = left.toFixed(1) + "s";
+        const pct = Math.max(0, Math.min(100, (left / 40) * 100));
+        c4FillEl.style.width = pct + "%";
+        if (left <= 5) c4FillEl.style.background = "#ff3b5c";
+        else if (left <= 10) c4FillEl.style.background = "#ff8a3d";
+        else c4FillEl.style.background = "linear-gradient(90deg, #ff5773, #ffb838)";
+      } else {
+        c4TimeEl.textContent = "C4";
+        c4FillEl.style.width = "100%";
+      }
+
+      if (current.bomb_defusing && defLeft !== null) {
+        const defBase = defLeft > 5.2 ? 10 : 5;
+        const dPct = Math.max(0, Math.min(100, (defLeft / defBase) * 100));
+        c4DefTrackEl.className = "c4-def-track show";
+        c4DefFillEl.style.width = dPct + "%";
+        c4DefFillEl.style.background = canDefuse === false ? "#ff5773" : "#4ff7a8";
+        c4DefBadgeEl.className = "c4-def-badge show " + (canDefuse === false ? "no" : "ok");
+        c4DefBadgeEl.textContent = (canDefuse === false ? tr("c4DefNo") : tr("c4DefOk")) + " " + defLeft.toFixed(1) + "s";
+      } else {
+        c4DefTrackEl.className = "c4-def-track";
+        c4DefBadgeEl.className = "c4-def-badge";
+      }
+
+      c4TagEl.textContent = current.bomb_defusing ? tr("c4Defusing") : tr("c4Planted");
+    }lanted_at) {
         left = Math.max(0, 40 - (Date.now() - current.bomb_planted_at) / 1000);
       }
 
@@ -3144,7 +3488,61 @@ const HTML_TEMPLATE = `<!doctype html>
           ctx.beginPath();
           ctx.arc(nx, ny, fr, 0, Math.PI * 2);
           ctx.fill();
-          ctx.stroke();
+          ctx.stroke()} else if (!isFlying && (nt === "fire" || nt === "molotov" || nt === "incendiary")) {
+          const dur = (typeof nd.duration === "number" && nd.duration > 0) ? nd.duration : 7;
+          const rem = typeof nd.time_left === "number" ? Math.max(0, nd.time_left - elapsedSec) : null;
+
+          if (Array.isArray(nd.points) && nd.points.length > 0) {
+            const puffR = Math.max(8, 36 * worldToPx);
+            ctx.save();
+            for (let pi = 0; pi < nd.points.length; pi++) {
+              const pt = nd.points[pi];
+              if (!Array.isArray(pt) || pt.length < 2) continue;
+              const [fx, fy] = toCanvas(pt[0], pt[1], b, flipY, pad);
+              const fg = ctx.createRadialGradient(fx, fy, puffR * 0.15, fx, fy, puffR);
+              fg.addColorStop(0, "rgba(255, 160, 48, 0.52)");
+              fg.addColorStop(1, "rgba(255, 58, 22, 0.08)");
+              ctx.fillStyle = fg;
+              ctx.beginPath();
+              ctx.arc(fx, fy, puffR, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          } else {
+            const wr = (typeof nd.radius === "number" && nd.radius > 20) ? nd.radius : 135;
+            const fr = Math.max(16, wr * worldToPx);
+            const grad = ctx.createRadialGradient(nx, ny, fr * 0.12, nx, ny, fr);
+            grad.addColorStop(0, "rgba(255, 145, 42, 0.56)");
+            grad.addColorStop(1, "rgba(255, 62, 24, 0.18)");
+            ctx.fillStyle = grad;
+            ctx.strokeStyle = "rgba(255, 174, 62, 0.4)";
+            ctx.lineWidth = 1.5 / camZoom;
+            ctx.beginPath();
+            ctx.arc(nx, ny, fr, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            if (rem !== null) {
+              const frac = Math.max(0, Math.min(1, rem / dur));
+              ctx.strokeStyle = "#ffb838";
+              ctx.lineWidth = 2.4 / camZoom;
+              ctx.beginPath();
+              ctx.arc(nx, ny, fr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+              ctx.stroke();
+            }
+          }
+
+          if (rem !== null) {
+            ctx.save();
+            ctx.translate(nx, ny);
+            if (camRot !== 0) ctx.rotate(-camRot);
+            ctx.fillStyle = "#fff1d6";
+            ctx.font = "800 " + (9.5 * invZ).toFixed(1) + "px Inter, system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(rem.toFixed(1) + "s", 0, 0);
+            ctx.restore();
+          };
 
           if (rem !== null) {
             const frac = Math.max(0, Math.min(1, rem / dur));
@@ -3221,7 +3619,55 @@ const HTML_TEMPLATE = `<!doctype html>
         }
       }
 
-      const localZ = Array.isArray(current.local_p) && current.local_p.length >= 3 ? current.local_p[2] : null;
+      const localZ = Array.isArray(cif (showDrops && Array.isArray(current.dropped_weapons) && current.dropped_weapons.length) {
+        const fs = 8.8 * invZ;
+        ctx.font = "800 " + fs.toFixed(1) + "px Inter, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (let i = 0; i < current.dropped_weapons.length; i++) {
+          const dw = current.dropped_weapons[i];
+          if (!dw || !Array.isArray(dw.pos) || dw.pos.length < 2) continue;
+          const [wx, wy] = toCanvas(dw.pos[0], dw.pos[1], b, flipY, pad);
+          const lbl = String(dw.name || "");
+          if (!lbl) continue;
+          const isGold = SNIPERS.has(lbl);
+          ctx.save();
+          ctx.translate(wx, wy);
+          if (camRot !== 0) ctx.rotate(-camRot);
+          const tw = ctx.measureText(lbl).width;
+          ctx.fillStyle = "rgba(8, 12, 20, 0.78)";
+          ctx.strokeStyle = isGold ? "rgba(255, 211, 107, 0.75)" : "rgba(130, 165, 220, 0.5)";
+          ctx.lineWidth = 1.1 * invZ;
+          ctx.fillRect(-tw / 2 - 4 * invZ, -6.5 * invZ, tw + 8 * invZ, 13 * invZ);
+          ctx.strokeRect(-tw / 2 - 4 * invZ, -6.5 * invZ, tw + 8 * invZ, 13 * invZ);
+          ctx.fillStyle = isGold ? "#ffd36b" : "#cddcf5";
+          ctx.fillText(lbl, 0, 0.4 * invZ);
+          ctx.restore();
+        }
+      }
+
+      if (shotFlashes.length) {
+        const nowS = Date.now();
+        for (let i = shotFlashes.length - 1; i >= 0; i--) {
+          const sf = shotFlashes[i];
+          const age = nowS - sf.at;
+          if (age > 340) {
+            shotFlashes.splice(i, 1);
+            continue;
+          }
+          const alpha = 1 - age / 340;
+          const [sx, sy] = toCanvas(sf.x, sf.y, b, flipY, pad);
+          const srad = ((flipY ? sf.yaw : -sf.yaw) * Math.PI) / 180;
+          ctx.save();
+          ctx.strokeStyle = "rgba(255, 232, 130, " + (alpha * 0.92).toFixed(2) + ")";
+          ctx.lineWidth = (2.2 * alpha + 0.6) * invZ;
+          ctx.beginPath();
+          ctx.moveTo(sx + Math.cos(srad) * 10 * invZ, sy + Math.sin(srad) * 10 * invZ);
+          ctx.lineTo(sx + Math.cos(srad) * 88 * invZ, sy + Math.sin(srad) * 88 * invZ);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }urrent.local_p) && current.local_p.length >= 3 ? current.local_p[2] : null;
       const mode = labelModeEl.value;
 
       for (const sp of smoothPlayers.values()) {
@@ -3237,7 +3683,35 @@ const HTML_TEMPLATE = `<!doctype html>
         const baseR = avImg ? (p.self ? 13.5 : (isDuck ? 11.2 : 12.5)) : (p.self ? 10.5 : (isDuck ? 8.2 : 9.5));
         const r = baseR * invZ;
 
-        if (pinnedKey && pinnedKey === p._key) {
+        if (pinnedKey &&if (showNoise && p.noisy) {
+          const pulseN = (20 + ((nowMs / 16) % 24)) * invZ;
+          const alphaN = Math.max(0.08, 0.48 - ((pulseN / invZ - 20) / 24) * 0.4);
+          ctx.save();
+          ctx.strokeStyle = "rgba(" + col.rgb + ", " + alphaN.toFixed(2) + ")";
+          ctx.lineWidth = 1.4 * invZ;
+          ctx.setLineDash([4 * invZ, 4 * invZ]);
+          ctx.beginPath();
+          ctx.arc(cx, cy, r + pulseN * 0.65, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (p.hurt) {
+          ctx.strokeStyle = "rgba(255, 59, 92, 0.95)";
+          ctx.lineWidth = 3.2 * invZ;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r + 6.5 * invZ, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        if (p.planting) {
+          const pr = r + (4 + Math.sin(nowMs / 120) * 3) * invZ;
+          ctx.strokeStyle = "#ffca57";
+          ctx.lineWidth = 2.6 * invZ;
+          ctx.beginPath();
+          ctx.arc(cx, cy, pr, 0, Math.PI * 2);
+          ctx.stroke();
+        } pinnedKey === p._key) {
           const pingR = r + (6 + ((nowMs / 18) % 18)) * invZ;
           ctx.strokeStyle = "rgba(72, 229, 255, 0.85)";
           ctx.lineWidth = 2.2 * invZ;
@@ -3377,7 +3851,17 @@ const HTML_TEMPLATE = `<!doctype html>
         let tagText = "";
         if (mode === "name") tagText = String(p.name || "Player") + " [" + String(p.hp ?? 0) + "]";
         else if (mode === "weapon" && primaryW) tagText = primaryW;
-        else if (mode === "hltv" && (isSniper || p.scoped || p.reloading)) {
+        else if (mode === "hltv" && (isSniperlet tagText = "";
+        const flLeft = typeof p.flash_left === "number" ? p.flash_left : 0;
+        if (mode === "name") tagText = String(p.name || "Player") + " [" + String(p.hp ?? 0) + "]";
+        else if (mode === "weapon" && primaryW) {
+          tagText = primaryW + (typeof p.clip === "number" ? (" (" + p.clip + ")") : "");
+        } else if (mode === "hltv") {
+          if (p.planting) tagText = "PLANT";
+          else if (flLeft > 0.2) tagText = "FL " + flLeft.toFixed(1) + "s";
+          else if (p.reloading) tagText = "RLD";
+          else if (isSniper || p.scoped) tagText = primaryW || "ZOOM";
+        } || p.scoped || p.reloading)) {
           tagText = p.reloading ? "RLD" : (primaryW || "ZOOM");
         }
 
@@ -3434,7 +3918,67 @@ const HTML_TEMPLATE = `<!doctype html>
         ctx.fillStyle = current.bomb_defusing ? "#48e5ff" : "#ffc43d";
         ctx.beginPath();
         ctx.arc(bx, by, 6.5 * invZ, 0, Math.PI * 2);
+        ctx.fill();if (current.bomb_planting && Array.isArray(current.bomb_planting.pos) && current.bomb_planting.pos.length >= 2 && !(Array.isArray(current.bomb) && current.bomb.length >= 2)) {
+        const [px, py] = toCanvas(current.bomb_planting.pos[0], current.bomb_planting.pos[1], b, flipY, pad);
+        const pulseP = (12 + Math.sin(nowMs / 110) * 5) * invZ;
+        ctx.strokeStyle = "rgba(255, 202, 87, 0.92)";
+        ctx.lineWidth = 2.4 * invZ;
+        ctx.beginPath();
+        ctx.arc(px, py, pulseP, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(px, py);
+        if (camRot !== 0) ctx.rotate(-camRot);
+        ctx.fillStyle = "#ffd66b";
+        ctx.font = "800 " + (10 * invZ).toFixed(1) + "px Inter, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("PLANTING", 0, -14 * invZ);
+        ctx.restore();
+      }
+
+      if (Array.isArray(current.bomb) && current.bomb.length >= 2) {
+        const [bx, by] = toCanvas(current.bomb[0], current.bomb[1], b, flipY, pad);
+        const pulse = (10 + Math.sin(nowMs / 150) * 5) * invZ;
+        let bCol = "#ffc43d";
+        let bStroke = "rgba(255, 196, 61, 0.88)";
+        if (current.bomb_defusing) {
+          if (current.bomb_can_defuse === false) {
+            bCol = "#ff5773";
+            bStroke = "rgba(255, 87, 115, 0.95)";
+          } else if (current.bomb_can_defuse === true) {
+            bCol = "#4ff7a8";
+            bStroke = "rgba(79, 247, 168, 0.95)";
+          } else {
+            bCol = "#48e5ff";
+            bStroke = "rgba(72, 229, 255, 0.92)";
+          }
+        }
+        ctx.strokeStyle = bStroke;
+        ctx.lineWidth = 2.4 * invZ;
+        ctx.beginPath();
+        ctx.arc(bx, by, pulse, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = bCol;
+        ctx.beginPath();
+        ctx.arc(bx, by, 6.5 * invZ, 0, Math.PI * 2);
         ctx.fill();
+
+        ctx.save();
+        ctx.translate(bx, by);
+        if (camRot !== 0) ctx.rotate(-camRot);
+        ctx.fillStyle = bCol;
+        ctx.font = "800 " + (11 * invZ).toFixed(1) + "px Inter, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        let c4Lbl = "C4";
+        if (current.bomb_defusing && typeof current.bomb_defuse_left === "number") {
+          const dRem = Math.max(0, current.bomb_defuse_left - elapsedSec);
+          c4Lbl = "DEF " + dRem.toFixed(1) + "s";
+        }
+        ctx.fillText(c4Lbl, 0, -12 * invZ);
+        ctx.restore();
+      }
 
         ctx.save();
         ctx.translate(bx, by);
@@ -3704,7 +4248,79 @@ const server = http.createServer(async (req, res) => {
 
          const prevBomb = r.latest.bomb;
           const nextBomb = pickPos(parsed.bomb);
+          const nextDropped = pickPos(parsed.bomb_drconst nextRoundResetAt = pickNumber(parsed.round_reset_at) || 0;
+          const mapChanged = Boolean(prevMap && nextMap && prevMap !== nextMap);
+          const resetChanged = nextRoundResetAt > 0 && nextRoundResetAt !== r.prevRoundResetAt;
+          const newRound = (nextRoundNum !== null && r.prevRoundNum !== null && nextRoundNum !== r.prevRoundNum)
+            || (nextFreeze && !r.prevFreezetime)
+            || resetChanged;
+          r.prevRoundNum = nextRoundNum !== null ? nextRoundNum : (mapChanged ? null : r.prevRoundNum);
+          r.prevFreezetime = nextFreeze;
+          if (nextRoundResetAt > 0) r.prevRoundResetAt = nextRoundResetAt;
+
+          if (mapChanged || newRound) {
+            r.nadeTracker.clear();
+            r.killfeed = [];
+            if (mapChanged) {
+              r.prevPlayers.clear();
+              r.seenKillIds.clear();
+            }
+          }
+
+          const prevBomb = r.latest.bomb;
+          const nextBomb = pickPos(parsed.bomb);
           const nextDropped = pickPos(parsed.bomb_dropped, parsed.dropped_bomb, parsed.c4_dropped);
+          const rawPlant = parsed.bomb_planting;
+          const nextPlanting = (!nextBomb && rawPlant && typeof rawPlant === "object")
+            ? {
+                name: String(rawPlant.name || ""),
+                pos: pickPos(rawPlant.pos),
+                left: pickNumber(rawPlant.left),
+              }
+            : null;
+
+          let plantedAt = r.latest.bomb_planted_at || 0;
+          if (nextBomb && !prevBomb) {
+            plantedAt = Date.now();
+          } else if (!nextBomb) {
+            plantedAt = 0;
+          }
+
+          const nextPlayers = Array.isArray(parsed.players) ? parsed.players : r.latest.players;
+          mergeRoomEventKills(r, parsed.kills_ev);
+          updateRoomKillfeed(r, nextPlayers);
+          const nextNades = processRoomNades(r, parsed);
+          const nextDroppedWeps = Array.isArray(parsed.dropped_weapons) ? parsed.dropped_weapons.slice(0, 14) : [];
+          const nextShots = Array.isArray(parsed.shots_ev) ? parsed.shots_ev.slice(0, 12) : [];
+
+          r.latest = {
+            map: nextMap,
+            time: typeof parsed.time === "number" ? parsed.time : r.latest.time,
+            uid: parsed.uid ?? r.latest.uid,
+            local_team: typeof parsed.local_team === "number" ? parsed.local_team : r.latest.local_team,
+            local_p: pickPos(parsed.local_p) || r.latest.local_p,
+            yaw: typeof parsed.yaw === "number" ? parsed.yaw : r.latest.yaw,
+            players: nextPlayers,
+            bomb: nextBomb,
+            bomb_dropped: nextDropped,
+            bomb_left: nextBomb ? pickNumber(parsed.bomb_left, parsed.c4_left) : null,
+            bomb_defusing: nextBomb ? Boolean(parsed.bomb_defusing || parsed.c4_defusing) : false,
+            bomb_defuse_left: nextBomb ? pickNumber(parsed.bomb_defuse_left) : null,
+            bomb_can_defuse: (nextBomb && typeof parsed.bomb_can_defuse === "boolean") ? parsed.bomb_can_defuse : null,
+            bomb_planting: nextPlanting,
+            bomb_planted_at: plantedAt,
+            score_ct: nextScoreCt !== null ? nextScoreCt : (mapChanged ? null : r.latest.score_ct),
+            score_t: nextScoreT !== null ? nextScoreT : (mapChanged ? null : r.latest.score_t),
+            round_num: nextRoundNum !== null ? nextRoundNum : (mapChanged ? null : r.latest.round_num),
+            round_left: nextRoundLeft,
+            freezetime: nextFreeze,
+            nades: nextNades,
+            dropped_weapons: nextDroppedWeps,
+            shots_ev: nextShots,
+            round_reset_at: nextRoundResetAt,
+            killfeed: r.killfeed,
+            viewers: r.clients.size,
+          };opped, parsed.dropped_bomb, parsed.c4_dropped);
 
           let plantedAt = r.latest.bomb_planted_at || 0;
           if (nextBomb && !prevBomb) {
