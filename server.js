@@ -8,18 +8,100 @@ const TOKEN = (process.env.RADAR_TOKEN || "").trim();
 const MAPS_DIR = path.join(__dirname, "maps");
 
 const MAP_BOUNDS = {
-  de_mirage:   { minX: -3230, maxX: 1890, minY: -3407, maxY: 1713, flipY: false, sites: { A: [-520, -1950], B: [-2020, 320] } },
-  de_dust2:    { minX: -2476, maxX: 2030, minY: -1267, maxY: 3239, flipY: false, sites: { A: [1150, 2520], B: [-1580, 2550] } },
-  de_inferno:  { minX: -2087, maxX: 2931, minY: -1148, maxY: 3870, flipY: false, sites: { A: [2040, 420], B: [480, 2680] } },
-  de_nuke:     { minX: -3453, maxX: 3715, minY: -4281, maxY: 2887, flipY: false, lowerZ: -495, sites: { A: [640, -960], B: [640, -960] } },
-  de_overpass: { minX: -4831, maxX: 494,  minY: -3544, maxY: 1781, flipY: false, sites: { A: [-2320, 740], B: [-1060, 120] } },
-  de_ancient:  { minX: -2953, maxX: 2167, minY: -2956, maxY: 2164, flipY: false, sites: { A: [-1440, 800], B: [900, 620] } },
-  de_anubis:   { minX: -2796, maxX: 2549, minY: -2017, maxY: 3328, flipY: false, sites: { A: [1100, 1520], B: [-1460, 1020] } },
-  de_vertigo:  { minX: -3168, maxX: 928,  minY: -2334, maxY: 1762, flipY: false, lowerZ: 11700, sites: { A: [-1260, -960], B: [-2060, 360] } },
-  de_train:    { minX: -2308, maxX: 1872, minY: -2102, maxY: 2078, flipY: false, sites: { A: [520, -240], B: [-280, -1420] } },
-  de_cache:    { minX: -2000, maxX: 3632, minY: -2382, maxY: 3250, flipY: false, sites: { A: [140, 1480], B: [120, -1250] } },
-  cs_office:   { minX: -1838, maxX: 2360, minY: -2340, maxY: 1858, flipY: false },
-  cs_italy:    { minX: -2647, maxX: 2063, minY: -2118, maxY: 2592, flipY: false },
+  de_mirage: {
+    minX: -3230, maxX: 1890, minY: -3407, maxY: 1713, flipY: false,
+    sites: { A: [-520, -1950], B: [-2020, 320] },
+    callouts: [
+      ["Т-спавн", 1220, -120], ["КТ-спавн", -1660, -1960], ["Мид", -480, -320],
+      ["Окно", -1070, -700], ["Коннектор", -640, -1080], ["Шорт", -1250, -250],
+      ["Яма", 120, -1720], ["Палас", 380, -2250], ["Джунгли", -1050, -1480],
+      ["Лестница", -780, -1460], ["Апарты", -1150, 740], ["Кухня", -1960, -760],
+      ["Андер", -780, 120],
+    ],
+  },
+  de_dust2: {
+    minX: -2476, maxX: 2030, minY: -1267, maxY: 3239, flipY: false,
+    sites: { A: [1150, 2520], B: [-1580, 2550] },
+    callouts: [
+      ["Т-спавн", -420, -760], ["КТ-спавн", 120, 2240], ["Мид", -380, 1180],
+      ["Лонг", 1180, 960], ["Яма", 1420, 420], ["Шорт", 340, 1520],
+      ["Тёмка", -1420, 1220], ["Нижняя", -780, 1340], ["Кар", 1580, 1860],
+      ["Гусь", 1160, 2980],
+    ],
+  },
+  de_inferno: {
+    minX: -2087, maxX: 2931, minY: -1148, maxY: 3870, flipY: false,
+    sites: { A: [2040, 420], B: [480, 2680] },
+    callouts: [
+      ["Т-спавн", -1480, 380], ["КТ-спавн", 2320, 2060], ["Банан", 420, 1680],
+      ["Мид", 760, 460], ["Апарты", 1480, -240], ["Пит", 2420, -80],
+      ["Библиотека", 2520, 1080], ["Бойлер", 1420, 460], ["Арка", 1840, 1360],
+      ["Ковры", 1040, 2980],
+    ],
+  },
+  de_nuke: {
+    minX: -3453, maxX: 3715, minY: -4281, maxY: 2887, flipY: false, lowerZ: -495,
+    sites: { A: [640, -960], B: [640, -960] },
+    callouts: [
+      ["Т-спавн", -1920, -1080], ["КТ-спавн", 2480, -480], ["Улица", 280, -2060],
+      ["Рампа", 860, 280], ["Хат", 220, -840], ["Скрипучка", 320, -1240],
+      ["Секрет", 1480, -2040], ["Вент", 780, -480],
+    ],
+  },
+  de_overpass: {
+    minX: -4831, maxX: 494, minY: -3544, maxY: 1781, flipY: false,
+    sites: { A: [-2320, 740], B: [-1060, 120] },
+    callouts: [
+      ["Т-спавн", -1420, -2880], ["КТ-спавн", -2320, 1180], ["Лонг", -3460, -460],
+      ["Туалеты", -2540, -320], ["Коннектор", -2120, -1180], ["Монстр", -680, -680],
+      ["Вода", -1240, -960], ["Шорт", -1380, -320], ["Хэвен", -1260, 560],
+      ["Банк", -2980, 960],
+    ],
+  },
+  de_ancient: {
+    minX: -2953, maxX: 2167, minY: -2956, maxY: 2164, flipY: false,
+    sites: { A: [-1440, 800], B: [900, 620] },
+    callouts: [
+      ["Т-спавн", -420, -2280], ["КТ-спавн", -220, 1740], ["Мид", -280, -320],
+      ["Пончик", -780, 180], ["Кейв", 380, 260], ["Храм", -1180, 1460],
+      ["Мейн", -1680, -180], ["Рампа", 1040, -380],
+    ],
+  },
+  de_anubis: {
+    minX: -2796, maxX: 2549, minY: -2017, maxY: 3328, flipY: false,
+    sites: { A: [1100, 1520], B: [-1460, 1020] },
+    callouts: [
+      ["Т-спавн", -240, -1420], ["КТ-спавн", -260, 2380], ["Мид", -180, 720],
+      ["Вода", 420, 140], ["Коннектор", -780, 460], ["Мейн", 1220, 480],
+      ["Пэлас", -1680, 180], ["Темпл", -880, 1680],
+    ],
+  },
+  de_vertigo: {
+    minX: -3168, maxX: 928, minY: -2334, maxY: 1762, flipY: false, lowerZ: 11700,
+    sites: { A: [-1260, -960], B: [-2060, 360] },
+    callouts: [
+      ["Т-спавн", -1320, -1420], ["КТ-спавн", -1120, 860], ["Рампа", -620, -1240],
+      ["Мид", -1240, -80], ["Шорт", -480, -540], ["Хэвен", -1040, -320],
+    ],
+  },
+  de_train: {
+    minX: -2308, maxX: 1872, minY: -2102, maxY: 2078, flipY: false,
+    sites: { A: [520, -240], B: [-280, -1420] },
+    callouts: [
+      ["Т-спавн", -1580, 1180], ["КТ-спавн", 1220, -1260], ["Иви", 1080, 740],
+      ["Попдог", -480, 120], ["Мейн", -280, 620], ["Коннектор", 680, -1040],
+    ],
+  },
+  de_cache: {
+    minX: -2000, maxX: 3632, minY: -2382, maxY: 3250, flipY: false,
+    sites: { A: [140, 1480], B: [120, -1250] },
+    callouts: [
+      ["Т-спавн", 2720, 120], ["КТ-спавн", -1180, 240], ["Мид", 580, 180],
+      ["Мейн", 880, 1420], ["Вент", 420, -480], ["Квад", -180, 1860],
+    ],
+  },
+  cs_office: { minX: -1838, maxX: 2360, minY: -2340, maxY: 1858, flipY: false },
+  cs_italy:  { minX: -2647, maxX: 2063, minY: -2118, maxY: 2592, flipY: false },
 };
 
 const REMOTE_MAP_SOURCES = [
@@ -34,80 +116,114 @@ const REMOTE_MAP_SOURCES = [
 
 const mapCache = new Map();
 const mapInFlight = new Map();
+const rooms = new Map();
 
-let latest = {
-  map: "-",
-  time: 0,
-  uid: 0,
-  local_team: 0,
-  local_p: null,
-  yaw: 0,
-  players: [],
-  bomb: null,
-  bomb_dropped: null,
-  bomb_left: null,
-  bomb_defusing: false,
-  bomb_planted_at: 0,
-  score_ct: null,
-  score_t: null,
-  round_num: null,
-  round_left: null,
-  freezetime: false,
-  nades: [],
-};
-
-let lastUpdateAt = 0;
-let packetCount = 0;
-const clients = new Set();
-
-let cachedTickJson = "";
-let cachedFullJson = "";
-let cachedSseFrame = "";
 let renderedHtmlCache = "";
+let killSeq = 1;
 
-function rebuildPayloadCache() {
-  cachedTickJson = JSON.stringify({
-    state: latest,
-    updatedAt: lastUpdateAt,
-    packets: packetCount,
-  });
-  cachedFullJson = JSON.stringify({
-    state: latest,
-    updatedAt: lastUpdateAt,
-    packets: packetCount,
-    mapBounds: MAP_BOUNDS,
-  });
-  cachedSseFrame = "data: " + cachedTickJson + "\n\n";
+function sanitizeRoom(raw) {
+  const s = String(raw || "").toLowerCase().trim().replace(/[^a-z0-9_-]/g, "").slice(0, 24);
+  return s || "public";
 }
 
-rebuildPayloadCache();
+function getRoom(roomId) {
+  const id = sanitizeRoom(roomId);
+  let r = rooms.get(id);
+  if (!r) {
+    r = {
+      id,
+      latest: {
+        map: "-",
+        time: 0,
+        uid: 0,
+        local_team: 0,
+        local_p: null,
+        yaw: 0,
+        players: [],
+        bomb: null,
+        bomb_dropped: null,
+        bomb_left: null,
+        bomb_defusing: false,
+        bomb_planted_at: 0,
+        score_ct: null,
+        score_t: null,
+        round_num: null,
+        round_left: null,
+        freezetime: false,
+        nades: [],
+        killfeed: [],
+        viewers: 0,
+      },
+      lastUpdateAt: 0,
+      lastActiveAt: Date.now(),
+      packetCount: 0,
+      clients: new Set(),
+      nadeTracker: new Map(),
+      prevPlayers: new Map(),
+      killfeed: [],
+      prevRoundNum: null,
+      prevFreezetime: false,
+      cachedTickJson: "",
+      cachedFullJson: "",
+      cachedSseFrame: "",
+    };
+    rebuildRoomCache(r);
+    rooms.set(id, r);
+  }
+  r.lastActiveAt = Date.now();
+  return r;
+}
 
-function broadcast() {
-  if (!clients.size) return;
-  for (const res of clients) {
+function rebuildRoomCache(r) {
+  r.latest.viewers = r.clients.size;
+  r.latest.killfeed = r.killfeed;
+  r.cachedTickJson = JSON.stringify({
+    room: r.id,
+    state: r.latest,
+    updatedAt: r.lastUpdateAt,
+    packets: r.packetCount,
+  });
+  r.cachedFullJson = JSON.stringify({
+    room: r.id,
+    state: r.latest,
+    updatedAt: r.lastUpdateAt,
+    packets: r.packetCount,
+    mapBounds: MAP_BOUNDS,
+  });
+  r.cachedSseFrame = "data: " + r.cachedTickJson + "\n\n";
+}
+
+function broadcastRoom(r) {
+  if (!r.clients.size) return;
+  for (const res of r.clients) {
     if (res.destroyed || res.writableEnded) {
-      clients.delete(res);
+      r.clients.delete(res);
       continue;
     }
     try {
-      res.write(cachedSseFrame);
+      res.write(r.cachedSseFrame);
     } catch (_) {
-      clients.delete(res);
+      r.clients.delete(res);
     }
   }
 }
 
 setInterval(() => {
-  if (!clients.size) return;
-  for (const res of clients) {
-    if (res.destroyed || res.writableEnded) {
-      clients.delete(res);
-      continue;
+  const now = Date.now();
+  for (const [id, r] of rooms.entries()) {
+    for (const res of r.clients) {
+      if (res.destroyed || res.writableEnded) {
+        r.clients.delete(res);
+        continue;
+      }
+      try {
+        res.write(": ping\n\n");
+      } catch (_) {
+        r.clients.delete(res);
+      }
     }
-    try {
-      res.write(": ping\n\n");
-    } catch (_) {
-      clients.delete(res);
+    if (id !== "public" && r.clients.size === 0 && (now - r.lastActiveAt) > 1800000) {
+      rooms.delete(id);
     }
   }
 }, 15000);
@@ -153,12 +269,14 @@ function normalizeNadeType(raw) {
   return "unknown";
 }
 
-function normalizeNades(parsed) {
+function processRoomNades(r, parsed) {
+  const now = Date.now();
   const out = [];
   const rawList = Array.isArray(parsed.nades)
     ? parsed.nades
     : (Array.isArray(parsed.grenades) ? parsed.grenades : (Array.isArray(parsed.projectiles) ? parsed.projectiles : []));
 
+  const items = [];
   for (let i = 0; i < rawList.length; i++) {
     const nd = rawList[i];
     if (!nd || typeof nd !== "object") continue;
@@ -187,8 +305,8 @@ function normalizeNades(parsed) {
       flying = true;
     }
 
-    out.push({
-      id: nd.id ?? nd.ent_id ?? nd.index ?? (type + ":" + i),
+    items.push({
+      id: nd.id ?? nd.ent_id ?? nd.index ?? null,
       type,
       pos,
       flying,
@@ -202,8 +320,8 @@ function normalizeNades(parsed) {
       const s = parsed.smokes[i];
       const pos = pickPos(s && s.pos, s && s.origin, s);
       if (!pos) continue;
-      out.push({
-        id: (s && (s.id ?? s.ent_id)) ?? ("smoke_arr:" + i),
+      items.push({
+        id: (s && (s.id ?? s.ent_id)) ?? null,
         type: "smoke",
         pos,
         flying: false,
@@ -219,8 +337,8 @@ function normalizeNades(parsed) {
       const f = fireArr[i];
       const pos = pickPos(f && f.pos, f && f.origin, f);
       if (!pos) continue;
-      out.push({
-        id: (f && (f.id ?? f.ent_id)) ?? ("fire_arr:" + i),
+      items.push({
+        id: (f && (f.id ?? f.ent_id)) ?? null,
         type: "fire",
         pos,
         flying: false,
@@ -230,7 +348,180 @@ function normalizeNades(parsed) {
     }
   }
 
+  const matchedKeys = new Set();
+
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    const isZoneType = it.type === "smoke" || it.type === "fire" || ((it.type === "molotov" || it.type === "incendiary") && !it.flying);
+    let trackKey = null;
+    let tr = null;
+
+    if (isZoneType) {
+      const bucket = it.type === "smoke" ? "smoke" : "fire";
+      if (it.id !== null) {
+        const directKey = bucket + ":id:" + String(it.id);
+        if (r.nadeTracker.has(directKey)) {
+          trackKey = directKey;
+          tr = r.nadeTracker.get(directKey);
+        }
+      }
+      if (!tr) {
+        let bestDist = 140;
+        for (const [k, cand] of r.nadeTracker.entries()) {
+          if (cand.bucket !== bucket || matchedKeys.has(k)) continue;
+          const d = Math.hypot(it.pos[0] - cand.x, it.pos[1] - cand.y);
+          if (d < bestDist) {
+            bestDist = d;
+            trackKey = k;
+            tr = cand;
+          }
+        }
+      }
+
+      if (!tr) {
+        trackKey = bucket + ":" + (it.id !== null ? ("id:" + String(it.id)) : (now + "_" + i));
+        const dur = bucket === "smoke" ? 18.0 : 7.0;
+        tr = {
+          bucket,
+          x: it.pos[0],
+          y: it.pos[1],
+          movedAt: now,
+          lastSeenAt: now,
+          poppedAt: it.flying ? 0 : now,
+          duration: dur,
+        };
+        r.nadeTracker.set(trackKey, tr);
+      } else {
+        const d = Math.hypot(it.pos[0] - tr.x, it.pos[1] - tr.y);
+        if (d >= 10) {
+          tr.x = it.pos[0];
+          tr.y = it.pos[1];
+          tr.movedAt = now;
+        }
+        tr.lastSeenAt = now;
+        if (!it.flying && !tr.poppedAt) {
+          tr.poppedAt = now;
+        } else if (bucket === "smoke" && !tr.poppedAt && (now - tr.movedAt) >= 450) {
+          tr.poppedAt = now;
+        }
+      }
+
+      matchedKeys.add(trackKey);
+      const isPopped = Boolean(tr.poppedAt);
+      const finalFlying = isPopped ? false : it.flying;
+      let timeLeft = it.time_left;
+      if (isPopped && timeLeft === null) {
+        timeLeft = Math.max(0, Math.round((tr.duration - (now - tr.poppedAt) / 1000) * 10) / 10);
+      }
+
+      out.push({
+        id: it.id ?? trackKey,
+        type: it.type,
+        pos: it.pos,
+        flying: finalFlying,
+        radius: it.radius,
+        time_left: timeLeft,
+        duration: tr.duration,
+      });
+    } else {
+      out.push({
+        id: it.id ?? (it.type + ":" + i),
+        type: it.type,
+        pos: it.pos,
+        flying: it.flying,
+        radius: it.radius,
+        time_left: it.time_left,
+        duration: null,
+      });
+    }
+  }
+
+  for (const [k, tr] of r.nadeTracker.entries()) {
+    if ((now - tr.lastSeenAt) > 1600) {
+      r.nadeTracker.delete(k);
+    }
+  }
+
   return out;
+}
+
+function updateRoomKillfeed(r, players) {
+  const now = Date.now();
+  const victims = [];
+  const killers = [];
+  let respawns = 0;
+
+  for (let i = 0; i < players.length; i++) {
+    const p = players[i];
+    if (!p || typeof p !== "object") continue;
+    const key = (p.self ? "self:" : (p.enemy ? "en:" : "tm:")) + String(p.name || i);
+    const alive = p.alive !== false;
+    const kills = typeof p.kills === "number" ? p.kills : null;
+    const prev = r.prevPlayers.get(key);
+
+    if (prev) {
+      if (prev.alive && !alive) {
+        victims.push({
+          name: String(p.name || "Player"),
+          team: typeof p.team === "number" ? p.team : 0,
+          enemy: Boolean(p.enemy),
+        });
+      } else if (!prev.alive && alive) {
+        respawns += 1;
+      }
+
+      if (kills !== null && prev.kills !== null && kills > prev.kills) {
+        const diff = Math.min(3, kills - prev.kills);
+        const w = String(p.weapon || (Array.isArray(p.weapons) && p.weapons[0]) || "");
+        for (let c = 0; c < diff; c++) {
+          killers.push({
+            name: String(p.name || "Player"),
+            team: typeof p.team === "number" ? p.team : 0,
+            enemy: Boolean(p.enemy),
+            weapon: w,
+          });
+        }
+      }
+    }
+
+    r.prevPlayers.set(key, {
+      alive,
+      kills,
+      name: String(p.name || "Player"),
+    });
+  }
+
+  if (respawns >= 3) {
+    r.killfeed = [];
+    return;
+  }
+
+  if (victims.length > 0 && victims.length <= 5) {
+    for (let i = 0; i < victims.length; i++) {
+      const v = victims[i];
+      let killer = null;
+      for (let j = 0; j < killers.length; j++) {
+        if (killers[j] && killers[j].name !== v.name && (killers[j].team === 0 || v.team === 0 || killers[j].team !== v.team)) {
+          killer = killers[j];
+          killers[j] = null;
+          break;
+        }
+      }
+      r.killfeed.unshift({
+        id: killSeq++,
+        killer: killer ? killer.name : "",
+        killerTeam: killer ? killer.team : 0,
+        killerEnemy: killer ? killer.enemy : false,
+        victim: v.name,
+        victimTeam: v.team,
+        victimEnemy: v.enemy,
+        weapon: killer ? killer.weapon : "",
+        at: now,
+      });
+    }
+  }
+
+  r.killfeed = r.killfeed.filter((k) => (now - k.at) < 16000).slice(0, 6);
 }
 
 function fetchBinary(url, redirectsLeft) {
@@ -239,7 +530,7 @@ function fetchBinary(url, redirectsLeft) {
     const req = mod.get(
       url,
       {
-        headers: { "User-Agent": "cs2-web-radar/4.1" },
+        headers: { "User-Agent": "cs2-web-radar/5.0" },
         timeout: 7000,
       },
       (res) => {
@@ -364,7 +655,50 @@ const HTML_TEMPLATE = `<!doctype html>
       align-items: center;
       gap: 10px;
     }
-    .bar, .tune-bar {
+    body.clean-mode {
+      padding: 6px;
+      background: #06090f;
+      overflow: hidden;
+      height: 100vh;
+      justify-content: center;
+    }
+    body.clean-mode .bar,
+    body.clean-mode .tune-bar,
+    body.clean-mode .room-bar,
+    body.clean-mode .sidebar {
+      display: none !important;
+    }
+    body.clean-mode .layout {
+      max-width: 100%;
+      width: 100%;
+      height: calc(100vh - 12px);
+      grid-template-columns: 1fr;
+      align-items: center;
+      justify-items: center;
+    }
+    body.clean-mode .stage {
+      width: 100%;
+      height: 100%;
+      max-height: calc(100vh - 12px);
+      padding: 4px;
+      align-items: center;
+      border-radius: 10px;
+    }
+    body.clean-mode canvas {
+      max-width: min(calc(100vw - 24px), calc(100vh - 24px));
+      max-height: calc(100vh - 24px);
+      width: auto;
+      height: 100%;
+    }
+    body.clean-mode .c4bar-wrap.show {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(560px, calc(100vw - 24px));
+      z-index: 30;
+    }
+    .bar, .tune-bar, .room-bar {
       width: 100%;
       max-width: 1280px;
       display: flex;
@@ -378,8 +712,8 @@ const HTML_TEMPLATE = `<!doctype html>
       box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
       font-size: 12px;
     }
-    .tune-bar { display: none; padding: 8px 14px; gap: 10px 16px; }
-    .tune-bar.show { display: flex; }
+    .tune-bar, .room-bar { display: none; padding: 8px 14px; gap: 10px 14px; }
+    .tune-bar.show, .room-bar.show { display: flex; }
     .tune-item {
       display: flex;
       align-items: center;
@@ -389,10 +723,23 @@ const HTML_TEMPLATE = `<!doctype html>
       font-weight: 600;
     }
     .tune-item input[type="range"] {
-      width: 92px;
+      width: 90px;
       accent-color: #48e5ff;
       cursor: pointer;
     }
+    .room-input {
+      background: #0d1422;
+      color: #e6eefb;
+      border: 1px solid #2d3d5e;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      width: 140px;
+      outline: none;
+    }
+    .room-input:focus { border-color: #48e5ff; }
+    .room-hint { color: #8ea5cc; font-size: 11px; }
     .brand {
       font-weight: 800;
       letter-spacing: 0.08em;
@@ -495,6 +842,69 @@ const HTML_TEMPLATE = `<!doctype html>
       color: #93abd1;
       pointer-events: none;
     }
+    .clean-hud {
+      display: none;
+      position: absolute;
+      left: 16px;
+      top: 16px;
+      padding: 6px 11px;
+      border-radius: 9px;
+      background: rgba(9, 13, 22, 0.84);
+      border: 1px solid rgba(72, 229, 255, 0.35);
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      z-index: 20;
+      pointer-events: none;
+    }
+    body.clean-mode .clean-hud { display: flex; }
+    .clean-actions {
+      display: none;
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      gap: 6px;
+      z-index: 25;
+    }
+    body.clean-mode .clean-actions { display: flex; }
+    .killfeed {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+      pointer-events: none;
+      z-index: 18;
+      max-width: 310px;
+    }
+    .kf-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      background: rgba(9, 13, 22, 0.84);
+      border: 1px solid rgba(56, 76, 114, 0.6);
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+    }
+    .kf-ct { color: #63bdff; }
+    .kf-t { color: #f7c052; }
+    .kf-en { color: #ff6b84; }
+    .kf-wep {
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #1b263d;
+      color: #dbe8ff;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .kf-skull { color: #ff6b84; font-weight: 900; }
     .sidebar {
       display: flex;
       flex-direction: column;
@@ -515,20 +925,10 @@ const HTML_TEMPLATE = `<!doctype html>
       align-items: center;
       gap: 8px;
     }
-    .m-score {
-      font-size: 26px;
-      font-weight: 900;
-      line-height: 1;
-      letter-spacing: -0.02em;
-    }
+    .m-score { font-size: 26px; font-weight: 900; line-height: 1; letter-spacing: -0.02em; }
     .m-score.ct { color: #5eb8ff; text-align: left; }
     .m-score.t { color: #f5b947; text-align: right; }
-    .m-center {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-    }
+    .m-center { display: flex; flex-direction: column; align-items: center; gap: 2px; }
     .m-clock {
       font-size: 17px;
       font-weight: 800;
@@ -539,22 +939,9 @@ const HTML_TEMPLATE = `<!doctype html>
       color: #f0f6ff;
       font-variant-numeric: tabular-nums;
     }
-    .m-clock.freeze {
-      color: #6be7ff;
-      border-color: rgba(107, 231, 255, 0.55);
-      background: rgba(72, 229, 255, 0.12);
-    }
-    .m-clock.low {
-      color: #ff647c;
-      border-color: rgba(255, 100, 124, 0.55);
-    }
-    .m-round {
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: #7d93ba;
-    }
+    .m-clock.freeze { color: #6be7ff; border-color: rgba(107, 231, 255, 0.55); background: rgba(72, 229, 255, 0.12); }
+    .m-clock.low { color: #ff647c; border-color: rgba(255, 100, 124, 0.55); }
+    .m-round { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #7d93ba; }
     .scorecard {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -659,24 +1046,9 @@ const HTML_TEMPLATE = `<!doctype html>
       font-weight: 700;
       font-size: 10px;
     }
-    .wtag.held {
-      background: rgba(72, 229, 255, 0.14);
-      border-color: rgba(72, 229, 255, 0.6);
-      color: #e9f9ff;
-    }
-    .wtag.awp {
-      background: rgba(255, 198, 66, 0.18);
-      border-color: rgba(255, 198, 66, 0.72);
-      color: #ffd36b;
-    }
-    .gtag {
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: #152034;
-      color: #9cb4db;
-      font-weight: 700;
-      font-size: 10px;
-    }
+    .wtag.held { background: rgba(72, 229, 255, 0.14); border-color: rgba(72, 229, 255, 0.6); color: #e9f9ff; }
+    .wtag.awp { background: rgba(255, 198, 66, 0.18); border-color: rgba(255, 198, 66, 0.72); color: #ffd36b; }
+    .gtag { padding: 1px 5px; border-radius: 4px; background: #152034; color: #9cb4db; font-weight: 700; font-size: 10px; }
     .gtag.kit { color: #48e5ff; background: rgba(72, 229, 255, 0.14); }
     .gtag.c4 { color: #ffca57; background: rgba(255, 202, 87, 0.18); }
     .gtag.scope { color: #ff7891; background: rgba(255, 87, 115, 0.18); }
@@ -716,18 +1088,34 @@ const HTML_TEMPLATE = `<!doctype html>
       <option value="name">Метки: Ники</option>
       <option value="off">Метки: Выкл.</option>
     </select>
-    <button id="colorBtn" type="button" class="active">Цвета: CT/T</button>
+    <button id="colorBtn" type="button" class="active">CT/T</button>
     <button id="floorBtn" type="button" style="display:none">Этаж: Авто</button>
-    <button id="sitesBtn" type="button" class="active">Точки A/B</button>
+    <button id="calloutsBtn" type="button" class="active">Позиции</button>
+    <button id="sitesBtn" type="button" class="active">A/B</button>
     <button id="followBtn" type="button">За мной</button>
     <button id="trailBtn" type="button" class="active">Следы</button>
     <button id="coneBtn" type="button" class="active">Конусы</button>
-    <button id="tuneBtn" type="button">Настройки карты</button>
+    <button id="soundBtn" type="button">Звук: Выкл</button>
+    <button id="cleanBtn" type="button">Чистый</button>
+    <button id="roomBtn" type="button">Комната: public</button>
+    <button id="tuneBtn" type="button">Карта ⚙</button>
     <button id="uploadBtn" type="button">PNG</button>
     <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+    <span class="pill ok" id="viewersPill">👁 1</span>
     <span class="pill warn" id="imgStat">Фон: -</span>
     <span class="pill warn" id="age">нет данных</span>
     <span class="pill warn" id="conn">Подключение...</span>
+  </div>
+
+  <div class="room-bar" id="roomBar">
+    <span class="tune-item">Код комнаты:
+      <input class="room-input" id="roomInput" type="text" maxlength="24" placeholder="public" />
+    </span>
+    <button id="roomJoinBtn" type="button">Перейти</button>
+    <button id="roomNewBtn" type="button">Новая приватная</button>
+    <button id="copyShareBtn" type="button">Ссылка друзьям</button>
+    <button id="copyLuaBtn" type="button">URL для Lua</button>
+    <span class="room-hint" id="roomStatus">В Lua укажите URL с ?room=КОД, чтобы радар видели только по ссылке.</span>
   </div>
 
   <div class="tune-bar" id="tuneBar">
@@ -738,6 +1126,7 @@ const HTML_TEMPLATE = `<!doctype html>
     <label class="tune-item">Сдвиг Y <input id="offYSlider" type="range" min="-60" max="60" value="0" /></label>
     <button id="bgBtn" type="button" class="active">Фон карты</button>
     <button id="flipBtn" type="button">Инверт Y</button>
+    <button id="kfBtn" type="button" class="active">Киллфид</button>
     <button id="resetTuneBtn" type="button">Сброс</button>
   </div>
 
@@ -750,7 +1139,21 @@ const HTML_TEMPLATE = `<!doctype html>
   <div class="layout">
     <div class="stage">
       <canvas id="radar" width="840" height="840"></canvas>
-      <div class="stage-hint" id="zoomHint">Колесо: зум · ЛКМ: сдвиг · Клик по игроку: подсветка</div>
+      <div class="clean-hud" id="cleanHud">
+        <span class="kf-ct" id="chScoreCt">-</span>
+        <span>:</span>
+        <span class="kf-t" id="chScoreT">-</span>
+        <span class="sep"></span>
+        <span id="chClock">--:--</span>
+        <span class="sep"></span>
+        <span id="chAlive">0v0</span>
+      </div>
+      <div class="killfeed" id="killfeed"></div>
+      <div class="stage-hint" id="zoomHint">Колесо: зум · ЛКМ: сдвиг · Клик по игроку: подсветка · Клавиша C: чистый режим</div>
+      <div class="clean-actions">
+        <button id="fsBtn" type="button">Полный экран</button>
+        <button id="exitCleanBtn" type="button">Выход</button>
+      </div>
     </div>
 
     <div class="sidebar">
@@ -808,14 +1211,29 @@ const HTML_TEMPLATE = `<!doctype html>
     const labelModeEl = document.getElementById("labelMode");
     const colorBtn = document.getElementById("colorBtn");
     const floorBtn = document.getElementById("floorBtn");
+    const calloutsBtn = document.getElementById("calloutsBtn");
     const sitesBtn = document.getElementById("sitesBtn");
     const followBtn = document.getElementById("followBtn");
     const trailBtn = document.getElementById("trailBtn");
     const coneBtn = document.getElementById("coneBtn");
+    const soundBtn = document.getElementById("soundBtn");
+    const cleanBtn = document.getElementById("cleanBtn");
+    const exitCleanBtn = document.getElementById("exitCleanBtn");
+    const fsBtn = document.getElementById("fsBtn");
+    const roomBtn = document.getElementById("roomBtn");
+    const roomBar = document.getElementById("roomBar");
+    const roomInput = document.getElementById("roomInput");
+    const roomJoinBtn = document.getElementById("roomJoinBtn");
+    const roomNewBtn = document.getElementById("roomNewBtn");
+    const copyShareBtn = document.getElementById("copyShareBtn");
+    const copyLuaBtn = document.getElementById("copyLuaBtn");
+    const roomStatusEl = document.getElementById("roomStatus");
+    const viewersPill = document.getElementById("viewersPill");
     const tuneBtn = document.getElementById("tuneBtn");
     const tuneBar = document.getElementById("tuneBar");
     const bgBtn = document.getElementById("bgBtn");
     const flipBtn = document.getElementById("flipBtn");
+    const kfBtn = document.getElementById("kfBtn");
     const resetTuneBtn = document.getElementById("resetTuneBtn");
     const brightSlider = document.getElementById("brightSlider");
     const contrastSlider = document.getElementById("contrastSlider");
@@ -832,6 +1250,11 @@ const HTML_TEMPLATE = `<!doctype html>
     const scoreTEl = document.getElementById("scoreT");
     const roundClockEl = document.getElementById("roundClock");
     const roundLabelEl = document.getElementById("roundLabel");
+    const chScoreCtEl = document.getElementById("chScoreCt");
+    const chScoreTEl = document.getElementById("chScoreT");
+    const chClockEl = document.getElementById("chClock");
+    const chAliveEl = document.getElementById("chAlive");
+    const killfeedEl = document.getElementById("killfeed");
     const ctAliveEl = document.getElementById("ctAlive");
     const tAliveEl = document.getElementById("tAlive");
     const ctBankEl = document.getElementById("ctBank");
@@ -850,24 +1273,39 @@ const HTML_TEMPLATE = `<!doctype html>
     const c4TimeEl = document.getElementById("c4Time");
 
     let mapBounds = __MAP_BOUNDS_JSON__;
-    let current = {
-      map: "-",
-      local_team: 0,
-      players: [],
-      bomb: null,
-      bomb_dropped: null,
-      bomb_left: null,
-      bomb_defusing: false,
-      bomb_planted_at: 0,
-      score_ct: null,
-      score_t: null,
-      round_num: null,
-      round_left: null,
-      freezetime: false,
-      nades: [],
-      local_p: null,
-      yaw: 0,
-    };
+
+    function getInitialRoom() {
+      const sp = new URLSearchParams(window.location.search);
+      const r = (sp.get("room") || "").toLowerCase().trim().replace(/[^a-z0-9_-]/g, "").slice(0, 24);
+      return r || "public";
+    }
+    let currentRoom = getInitialRoom();
+
+    function emptyState() {
+      return {
+        map: "-",
+        local_team: 0,
+        players: [],
+        bomb: null,
+        bomb_dropped: null,
+        bomb_left: null,
+        bomb_defusing: false,
+        bomb_planted_at: 0,
+        score_ct: null,
+        score_t: null,
+        round_num: null,
+        round_left: null,
+        freezetime: false,
+        nades: [],
+        killfeed: [],
+        viewers: 1,
+        local_p: null,
+        yaw: 0,
+      };
+    }
+
+    let current = emptyState();
+    let activeEs = null;
 
     let lastTs = 0;
     let lastFrameMs = 0;
@@ -876,6 +1314,10 @@ const HTML_TEMPLATE = `<!doctype html>
     let showTrails = true;
     let showMapBg = true;
     let showSites = true;
+    let showCallouts = true;
+    let showKillfeed = true;
+    let soundEnabled = false;
+    let cleanMode = false;
     let followLocal = false;
     let ctColorsMode = true;
     let floorMode = "auto";
@@ -885,6 +1327,14 @@ const HTML_TEMPLATE = `<!doctype html>
     let prevFreezetime = false;
     let lastCtHtml = "";
     let lastTHtml = "";
+    let lastKfSig = "";
+
+    let audioCtx = null;
+    let prevBombPlanted = false;
+    let prevBombDefusing = false;
+    let c4Warn10Fired = false;
+    let c4Warn5Fired = false;
+    let lastProxAlertAt = 0;
 
     let camZoom = 1;
     let camPanX = 0;
@@ -934,6 +1384,48 @@ const HTML_TEMPLATE = `<!doctype html>
       decoy:      { fill: "#9ca3af", stroke: "#e5e7eb", tag: "DC" },
       unknown:    { fill: "#94a3b8", stroke: "#cbd5e1", tag: "GR" },
     };
+
+    function playTone(freq, dur, vol, type, delay) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const t0 = audioCtx.currentTime + (delay || 0);
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type || "sine";
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(vol || 0.08, t0 + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.02);
+      } catch (_) {}
+    }
+
+    function playAlert(kind) {
+      if (!soundEnabled) return;
+      if (kind === "plant") {
+        playTone(880, 0.12, 0.09, "triangle", 0);
+        playTone(660, 0.16, 0.09, "triangle", 0.14);
+      } else if (kind === "defuse") {
+        playTone(740, 0.1, 0.08, "sine", 0);
+        playTone(1046, 0.14, 0.08, "sine", 0.11);
+      } else if (kind === "c4_10") {
+        playTone(980, 0.09, 0.07, "sine", 0);
+      } else if (kind === "c4_5") {
+        playTone(1180, 0.08, 0.09, "square", 0);
+        playTone(1180, 0.08, 0.09, "square", 0.11);
+      } else if (kind === "prox") {
+        playTone(440, 0.09, 0.06, "triangle", 0);
+      }
+    }
 
     function classifyNadeType(raw) {
       const s = String(raw || "").toLowerCase().trim();
@@ -1022,17 +1514,139 @@ const HTML_TEMPLATE = `<!doctype html>
       saveTune();
     });
 
+    function setCleanMode(on) {
+      cleanMode = Boolean(on);
+      document.body.classList.toggle("clean-mode", cleanMode);
+      cleanBtn.classList.toggle("active", cleanMode);
+    }
+
+    cleanBtn.addEventListener("click", () => setCleanMode(!cleanMode));
+    exitCleanBtn.addEventListener("click", () => {
+      setCleanMode(false);
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+    fsBtn.addEventListener("click", () => {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) return;
+      if (e.key === "Escape" && cleanMode) setCleanMode(false);
+      if ((e.key === "c" || e.key === "C" || e.key === "с" || e.key === "С") && !e.ctrlKey && !e.metaKey) {
+        setCleanMode(!cleanMode);
+      }
+    });
+
+    soundBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? "Звук: Вкл" : "Звук: Выкл";
+      soundBtn.classList.toggle("active", soundEnabled);
+      if (soundEnabled) playTone(660, 0.07, 0.06, "sine", 0);
+    });
+
+    calloutsBtn.addEventListener("click", () => {
+      showCallouts = !showCallouts;
+      calloutsBtn.classList.toggle("active", showCallouts);
+    });
+
+    kfBtn.addEventListener("click", () => {
+      showKillfeed = !showKillfeed;
+      kfBtn.classList.toggle("active", showKillfeed);
+      if (!showKillfeed) {
+        killfeedEl.innerHTML = "";
+        lastKfSig = "";
+      }
+    });
+
     tuneBtn.addEventListener("click", () => {
       const open = tuneBar.classList.toggle("show");
       tuneBtn.classList.toggle("active", open);
     });
 
+    roomBtn.addEventListener("click", () => {
+      const open = roomBar.classList.toggle("show");
+      roomBtn.classList.toggle("active", open);
+      roomInput.value = currentRoom;
+    });
+
+    function updateRoomUi() {
+      roomBtn.textContent = "Комната: " + currentRoom;
+      roomInput.value = currentRoom;
+      const base = window.location.origin;
+      const qs = currentRoom === "public" ? "" : ("?room=" + encodeURIComponent(currentRoom));
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, "", "/" + qs);
+      }
+      roomStatusEl.textContent = "Lua POST: " + base + "/radar" + qs;
+    }
+
+    function switchRoom(nextRoom) {
+      const clean = String(nextRoom || "").toLowerCase().trim().replace(/[^a-z0-9_-]/g, "").slice(0, 24) || "public";
+      currentRoom = clean;
+      current = emptyState();
+      lastTs = 0;
+      lastCtHtml = "";
+      lastTHtml = "";
+      lastKfSig = "";
+      smoothPlayers.clear();
+      trails.clear();
+      nadeTrails.clear();
+      smokeMotion.clear();
+      deathMarks.clear();
+      prevAlive.clear();
+      prevBombPlanted = false;
+      prevBombDefusing = false;
+      updateRoomUi();
+      updateMatchHeader();
+      updateSidebar();
+      connectStream();
+      pollState();
+    }
+
+    roomJoinBtn.addEventListener("click", () => switchRoom(roomInput.value));
+    roomInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") switchRoom(roomInput.value);
+    });
+
+    roomNewBtn.addEventListener("click", () => {
+      const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+      let code = "";
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      switchRoom(code);
+    });
+
+    async function copyText(text, label) {
+      try {
+        await navigator.clipboard.writeText(text);
+        roomStatusEl.textContent = "Скопировано (" + label + "): " + text;
+      } catch (_) {
+        roomStatusEl.textContent = label + ": " + text;
+      }
+    }
+
+    copyShareBtn.addEventListener("click", () => {
+      const qs = currentRoom === "public" ? "" : ("?room=" + encodeURIComponent(currentRoom));
+      copyText(window.location.origin + "/" + qs, "ссылка");
+    });
+
+    copyLuaBtn.addEventListener("click", () => {
+      const qs = currentRoom === "public" ? "" : ("?room=" + encodeURIComponent(currentRoom));
+      copyText(window.location.origin + "/radar" + qs, "Lua URL");
+    });
+
     colorBtn.addEventListener("click", () => {
       ctColorsMode = !ctColorsMode;
-      colorBtn.textContent = ctColorsMode ? "Цвета: CT/T" : "Цвета: Враги";
+      colorBtn.textContent = ctColorsMode ? "CT/T" : "Враги";
       colorBtn.classList.toggle("active", ctColorsMode);
       lastCtHtml = "";
       lastTHtml = "";
+      lastKfSig = "";
       updateSidebar();
     });
 
@@ -1153,8 +1767,8 @@ const HTML_TEMPLATE = `<!doctype html>
 
     function updateHint() {
       zoomHintEl.textContent = followLocal
-        ? "Режим: за игроком (" + camZoom.toFixed(1) + "x) · 2x клик: сброс"
-        : "Зум: " + camZoom.toFixed(1) + "x · Колесо: масштаб · Клик по игроку: подсветка";
+        ? "Режим: за игроком (" + camZoom.toFixed(1) + "x) · 2x клик: сброс · C: чистый"
+        : "Зум: " + camZoom.toFixed(1) + "x · Колесо: масштаб · C: чистый режим";
     }
 
     function normalizeMapName(name) {
@@ -1517,11 +2131,48 @@ const HTML_TEMPLATE = `<!doctype html>
       return String(m) + ":" + (r < 10 ? "0" : "") + String(r);
     }
 
+    function kfTeamClass(team, isEnemy) {
+      if (!ctColorsMode) return isEnemy ? "kf-en" : "kf-ct";
+      if (team === 3) return "kf-ct";
+      if (team === 2) return "kf-t";
+      return isEnemy ? "kf-t" : "kf-ct";
+    }
+
+    function updateKillfeedUi() {
+      if (!showKillfeed) return;
+      const list = Array.isArray(current.killfeed) ? current.killfeed : [];
+      const now = Date.now();
+      const recent = list.filter((k) => !k.at || (now - k.at) < 12000).slice(0, 5);
+      const sig = recent.map((k) => k.id).join(",");
+      if (sig === lastKfSig) return;
+      lastKfSig = sig;
+      if (!recent.length) {
+        killfeedEl.innerHTML = "";
+        return;
+      }
+      let html = "";
+      for (const k of recent) {
+        const vCls = kfTeamClass(k.victimTeam, k.victimEnemy);
+        if (k.killer) {
+          const kCls = kfTeamClass(k.killerTeam, k.killerEnemy);
+          const wepHtml = k.weapon ? '<span class="kf-wep">' + escapeHtml(k.weapon) + '</span>' : '<span class="kf-skull">✕</span>';
+          html += '<div class="kf-row"><span class="' + kCls + '">' + escapeHtml(k.killer) + '</span>' + wepHtml + '<span class="' + vCls + '">' + escapeHtml(k.victim) + '</span></div>';
+        } else {
+          html += '<div class="kf-row"><span class="kf-skull">✕</span><span class="' + vCls + '">' + escapeHtml(k.victim) + '</span></div>';
+        }
+      }
+      killfeedEl.innerHTML = html;
+    }
+
     function updateMatchHeader() {
       const sCt = current.score_ct;
       const sT = current.score_t;
-      scoreCtEl.textContent = (typeof sCt === "number") ? String(sCt) : "-";
-      scoreTEl.textContent = (typeof sT === "number") ? String(sT) : "-";
+      const sCtTxt = (typeof sCt === "number") ? String(sCt) : "-";
+      const sTTxt = (typeof sT === "number") ? String(sT) : "-";
+      scoreCtEl.textContent = sCtTxt;
+      scoreTEl.textContent = sTTxt;
+      chScoreCtEl.textContent = sCtTxt;
+      chScoreTEl.textContent = sTTxt;
 
       const rNum = typeof current.round_num === "number"
         ? current.round_num
@@ -1536,18 +2187,22 @@ const HTML_TEMPLATE = `<!doctype html>
       if (Array.isArray(current.bomb) && current.bomb.length >= 2) {
         roundClockEl.textContent = "C4";
         roundClockEl.className = "m-clock low";
+        chClockEl.textContent = "C4";
         return;
       }
 
       if (typeof current.round_left === "number" && current.round_left >= 0) {
         const elapsed = lastTs ? (Date.now() - lastTs) / 1000 : 0;
         const left = Math.max(0, current.round_left - elapsed);
-        roundClockEl.textContent = formatClock(left);
+        const clk = formatClock(left);
+        roundClockEl.textContent = clk;
+        chClockEl.textContent = clk;
         if (current.freezetime) roundClockEl.className = "m-clock freeze";
         else if (left <= 10) roundClockEl.className = "m-clock low";
         else roundClockEl.className = "m-clock";
       } else {
         roundClockEl.textContent = "--:--";
+        chClockEl.textContent = "--:--";
         roundClockEl.className = current.freezetime ? "m-clock freeze" : "m-clock";
       }
     }
@@ -1568,8 +2223,11 @@ const HTML_TEMPLATE = `<!doctype html>
         tHeadEl.textContent = "ПРОТИВНИКИ";
       }
 
-      ctAliveEl.textContent = String(ct.filter((p) => p.alive !== false).length) + " живых";
-      tAliveEl.textContent = String(t.filter((p) => p.alive !== false).length) + " живых";
+      const ctA = ct.filter((p) => p.alive !== false).length;
+      const tA = t.filter((p) => p.alive !== false).length;
+      ctAliveEl.textContent = String(ctA) + " живых";
+      tAliveEl.textContent = String(tA) + " живых";
+      chAliveEl.textContent = ctA + "v" + tA;
       ctBankEl.textContent = formatTeamBank(ct);
       tBankEl.textContent = formatTeamBank(t);
       ctBuyEl.textContent = estimateBuy(ct);
@@ -1641,12 +2299,48 @@ const HTML_TEMPLATE = `<!doctype html>
       }
     }
 
+    function checkAudioTriggers(state) {
+      if (!soundEnabled) return;
+      const now = Date.now();
+      const planted = Array.isArray(state.bomb) && state.bomb.length >= 2;
+      if (planted && !prevBombPlanted) {
+        c4Warn10Fired = false;
+        c4Warn5Fired = false;
+        playAlert("plant");
+      } else if (!planted) {
+        c4Warn10Fired = false;
+        c4Warn5Fired = false;
+      }
+      prevBombPlanted = planted;
+
+      const defusing = planted && Boolean(state.bomb_defusing);
+      if (defusing && !prevBombDefusing) playAlert("defuse");
+      prevBombDefusing = defusing;
+
+      if (Array.isArray(state.local_p) && state.local_p.length >= 2 && (now - lastProxAlertAt) > 5000) {
+        const players = state.players || [];
+        for (const p of players) {
+          if (!p.enemy || p.alive === false || !Array.isArray(p.pos) || p.pos.length < 2) continue;
+          const d = Math.hypot(p.pos[0] - state.local_p[0], p.pos[1] - state.local_p[1]);
+          if (d < 460) {
+            lastProxAlertAt = now;
+            playAlert("prox");
+            break;
+          }
+        }
+      }
+    }
+
     function applyIncoming(msg) {
       if (!msg || typeof msg !== "object") return;
       if (msg.mapBounds) mapBounds = msg.mapBounds;
       if (msg.state) {
         const prevMap = current.map;
         current = msg.state;
+
+        if (typeof current.viewers === "number") {
+          viewersPill.textContent = "👁 " + Math.max(1, current.viewers);
+        }
 
         const rNum = current.round_num;
         const newRound = (typeof rNum === "number" && prevRoundNum !== null && rNum !== prevRoundNum)
@@ -1744,6 +2438,7 @@ const HTML_TEMPLATE = `<!doctype html>
         }
 
         updateNadeState(current.nades || []);
+        checkAudioTriggers(current);
 
         const mk = getActiveMapKey();
         const bObj = mk ? mapBounds[mk] : null;
@@ -1751,6 +2446,7 @@ const HTML_TEMPLATE = `<!doctype html>
         ensureMapImage(mk, isLowerActive(mk));
         updateMatchHeader();
         updateSidebar();
+        updateKillfeedUi();
       }
       if (msg.updatedAt) lastTs = msg.updatedAt;
     }
@@ -1770,6 +2466,8 @@ const HTML_TEMPLATE = `<!doctype html>
       }
 
       if (left !== null) {
+        if (left <= 10 && !c4Warn10Fired) { c4Warn10Fired = true; playAlert("c4_10"); }
+        if (left <= 5 && !c4Warn5Fired) { c4Warn5Fired = true; playAlert("c4_5"); }
         c4TimeEl.textContent = left.toFixed(1) + "s";
         const pct = Math.max(0, Math.min(100, (left / 40) * 100));
         c4FillEl.style.width = pct + "%";
@@ -1843,6 +2541,26 @@ const HTML_TEMPLATE = `<!doctype html>
       const invZ = (1 / Math.sqrt(camZoom)) * (Number(sizeSlider.value) / 100);
       const worldToPx = (LOGICAL_SIZE - pad * 2) / Math.max(1, b.maxX - b.minX);
       const bObj = getActiveBoundsObj();
+
+      if (showCallouts && bObj && Array.isArray(bObj.callouts)) {
+        const fs = 10 * invZ;
+        ctx.font = "700 " + fs.toFixed(1) + "px Inter, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (const item of bObj.callouts) {
+          const [cx, cy] = toCanvas(item[1], item[2], b, flipY, pad);
+          ctx.save();
+          ctx.translate(cx, cy);
+          if (camRot !== 0) ctx.rotate(-camRot);
+          const tw = ctx.measureText(item[0]).width;
+          ctx.fillStyle = "rgba(8, 12, 20, 0.56)";
+          ctx.fillRect(-tw / 2 - 4 * invZ, -7 * invZ, tw + 8 * invZ, 14 * invZ);
+          ctx.fillStyle = "rgba(196, 214, 242, 0.78)";
+          ctx.fillText(item[0], 0, 0.5 * invZ);
+          ctx.restore();
+        }
+      }
+
       if (showSites && bObj && bObj.sites) {
         for (const [label, coords] of Object.entries(bObj.sites)) {
           if (mapKey === "de_nuke" && label === "B" && !lower) continue;
@@ -1851,14 +2569,14 @@ const HTML_TEMPLATE = `<!doctype html>
           ctx.save();
           ctx.translate(sx, sy);
           if (camRot !== 0) ctx.rotate(-camRot);
-          ctx.fillStyle = "rgba(255, 198, 66, 0.12)";
-          ctx.strokeStyle = "rgba(255, 198, 66, 0.45)";
+          ctx.fillStyle = "rgba(255, 198, 66, 0.14)";
+          ctx.strokeStyle = "rgba(255, 198, 66, 0.52)";
           ctx.lineWidth = 1.5 * invZ;
           ctx.beginPath();
           ctx.arc(0, 0, 15 * invZ, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-          ctx.fillStyle = "rgba(255, 214, 102, 0.85)";
+          ctx.fillStyle = "rgba(255, 214, 102, 0.9)";
           ctx.font = "800 " + (13 * invZ).toFixed(1) + "px Inter, system-ui, sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
@@ -1891,6 +2609,8 @@ const HTML_TEMPLATE = `<!doctype html>
 
       const nades = current.nades || [];
       const nowWall = Date.now();
+      const elapsedSec = lastTs ? Math.max(0, (nowWall - lastTs) / 1000) : 0;
+
       for (let i = 0; i < nades.length; i++) {
         const nd = nades[i];
         if (!Array.isArray(nd.pos) || nd.pos.length < 2) continue;
@@ -1905,41 +2625,74 @@ const HTML_TEMPLATE = `<!doctype html>
         if (!isFlying && nt === "smoke") {
           const wr = (typeof nd.radius === "number" && nd.radius > 20) ? nd.radius : 155;
           const sr = Math.max(18, wr * worldToPx);
+          const dur = (typeof nd.duration === "number" && nd.duration > 0) ? nd.duration : 18;
+          const rem = typeof nd.time_left === "number" ? Math.max(0, nd.time_left - elapsedSec) : null;
+
           const grad = ctx.createRadialGradient(nx, ny, sr * 0.15, nx, ny, sr);
           grad.addColorStop(0, "rgba(218, 232, 250, 0.58)");
           grad.addColorStop(0.7, "rgba(184, 202, 226, 0.42)");
           grad.addColorStop(1, "rgba(148, 168, 196, 0.18)");
           ctx.fillStyle = grad;
-          ctx.strokeStyle = "rgba(226, 238, 255, 0.82)";
-          ctx.lineWidth = 1.6 / camZoom;
+          ctx.strokeStyle = "rgba(226, 238, 255, 0.35)";
+          ctx.lineWidth = 1.5 / camZoom;
           ctx.beginPath();
           ctx.arc(nx, ny, sr, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
 
+          if (rem !== null) {
+            const frac = Math.max(0, Math.min(1, rem / dur));
+            ctx.strokeStyle = rem <= 3 ? "#ffca57" : "#dbeafe";
+            ctx.lineWidth = 2.4 / camZoom;
+            ctx.beginPath();
+            ctx.arc(nx, ny, sr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+            ctx.stroke();
+          }
+
           ctx.save();
           ctx.translate(nx, ny);
           if (camRot !== 0) ctx.rotate(-camRot);
-          ctx.fillStyle = "rgba(235, 245, 255, 0.9)";
+          ctx.fillStyle = "rgba(240, 248, 255, 0.94)";
           ctx.font = "800 " + (9.5 * invZ).toFixed(1) + "px Inter, system-ui, sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          const label = typeof nd.time_left === "number" ? (nd.time_left.toFixed(0) + "s") : "SMOKE";
-          ctx.fillText(label, 0, 0);
+          ctx.fillText(rem !== null ? (Math.ceil(rem) + "s") : "SMOKE", 0, 0);
           ctx.restore();
         } else if (!isFlying && (nt === "fire" || nt === "molotov" || nt === "incendiary")) {
           const wr = (typeof nd.radius === "number" && nd.radius > 20) ? nd.radius : 135;
           const fr = Math.max(16, wr * worldToPx);
+          const dur = (typeof nd.duration === "number" && nd.duration > 0) ? nd.duration : 7;
+          const rem = typeof nd.time_left === "number" ? Math.max(0, nd.time_left - elapsedSec) : null;
+
           const grad = ctx.createRadialGradient(nx, ny, fr * 0.12, nx, ny, fr);
           grad.addColorStop(0, "rgba(255, 145, 42, 0.56)");
           grad.addColorStop(1, "rgba(255, 62, 24, 0.18)");
           ctx.fillStyle = grad;
-          ctx.strokeStyle = "rgba(255, 174, 62, 0.9)";
-          ctx.lineWidth = 1.6 / camZoom;
+          ctx.strokeStyle = "rgba(255, 174, 62, 0.4)";
+          ctx.lineWidth = 1.5 / camZoom;
           ctx.beginPath();
           ctx.arc(nx, ny, fr, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
+
+          if (rem !== null) {
+            const frac = Math.max(0, Math.min(1, rem / dur));
+            ctx.strokeStyle = "#ffb838";
+            ctx.lineWidth = 2.4 / camZoom;
+            ctx.beginPath();
+            ctx.arc(nx, ny, fr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+            ctx.stroke();
+
+            ctx.save();
+            ctx.translate(nx, ny);
+            if (camRot !== 0) ctx.rotate(-camRot);
+            ctx.fillStyle = "#fff1d6";
+            ctx.font = "800 " + (9.5 * invZ).toFixed(1) + "px Inter, system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(rem.toFixed(1) + "s", 0, 0);
+            ctx.restore();
+          }
         } else {
           const st = NADE_STYLE[nt] || NADE_STYLE.unknown;
           ctx.fillStyle = st.fill;
@@ -2194,6 +2947,7 @@ const HTML_TEMPLATE = `<!doctype html>
     }
 
     setInterval(() => {
+      updateKillfeedUi();
       if (!lastTs) {
         ageEl.textContent = "нет данных";
         ageEl.className = "pill warn";
@@ -2202,12 +2956,12 @@ const HTML_TEMPLATE = `<!doctype html>
       const diff = Date.now() - lastTs;
       ageEl.textContent = (diff / 1000).toFixed(1) + "с";
       ageEl.className = diff < 2500 ? "pill ok" : "pill warn";
-    }, 250);
+    }, 300);
 
     async function pollState() {
       if (sseConnected || document.hidden) return;
       try {
-        const resp = await fetch("/state", { cache: "no-store" });
+        const resp = await fetch("/state?room=" + encodeURIComponent(currentRoom), { cache: "no-store" });
         if (resp.ok) {
           const msg = await resp.json();
           applyIncoming(msg);
@@ -2219,27 +2973,41 @@ const HTML_TEMPLATE = `<!doctype html>
       } catch (_) {}
     }
 
-    setInterval(pollState, 400);
-    pollState();
+    function connectStream() {
+      if (activeEs) {
+        try { activeEs.close(); } catch (_) {}
+        activeEs = null;
+      }
+      sseConnected = false;
+      connEl.textContent = "Подключение...";
+      connEl.className = "pill warn";
+      if (typeof EventSource === "undefined") return;
 
-    if (typeof EventSource !== "undefined") {
-      const es = new EventSource("/events");
+      const es = new EventSource("/events?room=" + encodeURIComponent(currentRoom));
+      activeEs = es;
       es.onopen = () => {
+        if (activeEs !== es) return;
         sseConnected = true;
         connEl.textContent = "SSE: онлайн";
         connEl.className = "pill ok";
       };
       es.onerror = () => {
+        if (activeEs !== es) return;
         sseConnected = false;
         connEl.textContent = "HTTP-резерв...";
         connEl.className = "pill warn";
       };
       es.onmessage = (ev) => {
+        if (activeEs !== es) return;
         try { applyIncoming(JSON.parse(ev.data)); } catch (_) {}
       };
     }
 
+    updateRoomUi();
     updateHint();
+    setInterval(pollState, 400);
+    connectStream();
+    pollState();
     requestAnimationFrame(renderFrame);
   </script>
 </body>
@@ -2255,7 +3023,16 @@ function renderHtmlPage() {
 function setCors(res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Radar-Token");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Radar-Token, X-Radar-Room");
+}
+
+function parseUrlParts(reqUrl) {
+  try {
+    const u = new URL(reqUrl || "/", "http://localhost");
+    return { pathname: u.pathname, params: u.searchParams };
+  } catch (_) {
+    return { pathname: (reqUrl || "/").split("?")[0], params: new URLSearchParams() };
+  }
 }
 
 const server = http.createServer(async (req, res) => {
@@ -2267,7 +3044,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  const pathname = (req.url || "/").split("?")[0];
+  const { pathname, params } = parseUrlParts(req.url);
 
   if (req.method === "GET" && pathname === "/") {
     res.writeHead(200, {
@@ -2280,16 +3057,17 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "GET" && pathname === "/health") {
     res.writeHead(200, { "Content-Type": "application/json" });
-    res.end('{"ok":true}');
+    res.end(JSON.stringify({ ok: true, rooms: rooms.size }));
     return;
   }
 
   if (req.method === "GET" && pathname === "/state") {
+    const r = getRoom(params.get("room") || req.headers["x-radar-room"]);
     res.writeHead(200, {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
     });
-    res.end(cachedFullJson);
+    res.end(r.cachedFullJson);
     return;
   }
 
@@ -2318,6 +3096,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "GET" && pathname === "/events") {
+    const r = getRoom(params.get("room") || req.headers["x-radar-room"]);
     if (req.socket && typeof req.socket.setNoDelay === "function") {
       req.socket.setNoDelay(true);
     }
@@ -2328,14 +3107,21 @@ const server = http.createServer(async (req, res) => {
       "X-Accel-Buffering": "no",
     });
     if (typeof res.flushHeaders === "function") res.flushHeaders();
+    r.clients.add(res);
+    rebuildRoomCache(r);
     res.write(": connected\n\n");
-    res.write("data: " + cachedFullJson + "\n\n");
-    clients.add(res);
-    req.on("close", () => clients.delete(res));
+    res.write("data: " + r.cachedFullJson + "\n\n");
+    broadcastRoom(r);
+    req.on("close", () => {
+      r.clients.delete(res);
+      rebuildRoomCache(r);
+      broadcastRoom(r);
+    });
     return;
   }
 
-  if (req.method === "POST" && pathname === "/radar") {
+  const isRadarPost = req.method === "POST" && (pathname === "/radar" || pathname.startsWith("/radar/"));
+  if (isRadarPost) {
     if (TOKEN) {
       const hdrTok = String(req.headers["x-radar-token"] || "").trim();
       const auth = String(req.headers["authorization"] || "").trim();
@@ -2345,6 +3131,8 @@ const server = http.createServer(async (req, res) => {
         return;
       }
     }
+
+    const pathRoom = pathname.startsWith("/radar/") ? decodeURIComponent(pathname.slice(7)) : "";
 
     const chunks = [];
     let totalLen = 0;
@@ -2363,22 +3151,10 @@ const server = http.createServer(async (req, res) => {
       try {
         const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
         if (parsed && typeof parsed === "object") {
-          const prevBomb = latest.bomb;
-          const nextBomb = parsed.bomb === null
-            ? null
-            : (pickPos(parsed.bomb) || latest.bomb);
-
-          const hasDroppedKey = ("bomb_dropped" in parsed) || ("dropped_bomb" in parsed) || ("c4_dropped" in parsed);
-          const nextDropped = hasDroppedKey
-            ? pickPos(parsed.bomb_dropped, parsed.dropped_bomb, parsed.c4_dropped)
-            : latest.bomb_dropped;
-
-          let plantedAt = latest.bomb_planted_at || 0;
-          if (nextBomb && !prevBomb) {
-            plantedAt = Date.now();
-          } else if (!nextBomb) {
-            plantedAt = 0;
-          }
+          const roomId = params.get("room") || pathRoom || req.headers["x-radar-room"] || parsed.room || "public";
+          const r = getRoom(roomId);
+          const prevMap = r.latest.map;
+          const nextMap = typeof parsed.map === "string" ? parsed.map : r.latest.map;
 
           const roundObj = (parsed.round && typeof parsed.round === "object") ? parsed.round : {};
           const scoresObj = (parsed.scores && typeof parsed.scores === "object") ? parsed.scores : {};
@@ -2391,30 +3167,64 @@ const server = http.createServer(async (req, res) => {
             ? Boolean(parsed.freezetime)
             : (("freeze_time" in parsed) ? Boolean(parsed.freeze_time) : Boolean(roundObj.freezetime || roundObj.freeze_time));
 
-          latest = {
-            map: typeof parsed.map === "string" ? parsed.map : latest.map,
-            time: typeof parsed.time === "number" ? parsed.time : latest.time,
-            uid: parsed.uid ?? latest.uid,
-            local_team: typeof parsed.local_team === "number" ? parsed.local_team : latest.local_team,
-            local_p: pickPos(parsed.local_p) || latest.local_p,
-            yaw: typeof parsed.yaw === "number" ? parsed.yaw : latest.yaw,
-            players: Array.isArray(parsed.players) ? parsed.players : latest.players,
+          const newRound = (nextRoundNum !== null && r.prevRoundNum !== null && nextRoundNum !== r.prevRoundNum)
+            || (nextFreeze && !r.prevFreezetime);
+          r.prevRoundNum = nextRoundNum !== null ? nextRoundNum : r.prevRoundNum;
+          r.prevFreezetime = nextFreeze;
+
+          if ((prevMap && nextMap && prevMap !== nextMap) || newRound) {
+            r.nadeTracker.clear();
+            r.killfeed = [];
+            if (prevMap !== nextMap) r.prevPlayers.clear();
+          }
+
+          const prevBomb = r.latest.bomb;
+          const nextBomb = parsed.bomb === null
+            ? null
+            : (pickPos(parsed.bomb) || r.latest.bomb);
+
+          const hasDroppedKey = ("bomb_dropped" in parsed) || ("dropped_bomb" in parsed) || ("c4_dropped" in parsed);
+          const nextDropped = hasDroppedKey
+            ? pickPos(parsed.bomb_dropped, parsed.dropped_bomb, parsed.c4_dropped)
+            : r.latest.bomb_dropped;
+
+          let plantedAt = r.latest.bomb_planted_at || 0;
+          if (nextBomb && !prevBomb) {
+            plantedAt = Date.now();
+          } else if (!nextBomb) {
+            plantedAt = 0;
+          }
+
+          const nextPlayers = Array.isArray(parsed.players) ? parsed.players : r.latest.players;
+          updateRoomKillfeed(r, nextPlayers);
+          const nextNades = processRoomNades(r, parsed);
+
+          r.latest = {
+            map: nextMap,
+            time: typeof parsed.time === "number" ? parsed.time : r.latest.time,
+            uid: parsed.uid ?? r.latest.uid,
+            local_team: typeof parsed.local_team === "number" ? parsed.local_team : r.latest.local_team,
+            local_p: pickPos(parsed.local_p) || r.latest.local_p,
+            yaw: typeof parsed.yaw === "number" ? parsed.yaw : r.latest.yaw,
+            players: nextPlayers,
             bomb: nextBomb,
             bomb_dropped: nextDropped,
             bomb_left: pickNumber(parsed.bomb_left, parsed.c4_left),
             bomb_defusing: Boolean(parsed.bomb_defusing || parsed.c4_defusing),
             bomb_planted_at: plantedAt,
-            score_ct: nextScoreCt !== null ? nextScoreCt : latest.score_ct,
-            score_t: nextScoreT !== null ? nextScoreT : latest.score_t,
-            round_num: nextRoundNum !== null ? nextRoundNum : latest.round_num,
+            score_ct: nextScoreCt !== null ? nextScoreCt : r.latest.score_ct,
+            score_t: nextScoreT !== null ? nextScoreT : r.latest.score_t,
+            round_num: nextRoundNum !== null ? nextRoundNum : r.latest.round_num,
             round_left: nextRoundLeft,
             freezetime: nextFreeze,
-            nades: normalizeNades(parsed),
+            nades: nextNades,
+            killfeed: r.killfeed,
+            viewers: r.clients.size,
           };
-          lastUpdateAt = Date.now();
-          packetCount += 1;
-          rebuildPayloadCache();
-          broadcast();
+          r.lastUpdateAt = Date.now();
+          r.packetCount += 1;
+          rebuildRoomCache(r);
+          broadcastRoom(r);
         }
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end('{"ok":true}');
