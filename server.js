@@ -5,6 +5,7 @@ const path = require("path");
 
 const PORT = Number(process.env.PORT) || 8787;
 const TOKEN = (process.env.RADAR_TOKEN || "").trim();
+const STEAM_API_KEY = (process.env.STEAM_API_KEY || "").trim();
 const MAPS_DIR = path.join(__dirname, "maps");
 
 const MAP_BOUNDS = {
@@ -116,6 +117,8 @@ const REMOTE_MAP_SOURCES = [
 
 const mapCache = new Map();
 const mapInFlight = new Map();
+const avatarCache = new Map();
+const avatarInFlight = new Map();
 const rooms = new Map();
 
 let renderedHtmlCache = "";
@@ -628,11 +631,121 @@ async function resolveMapImage(baseMap, isLower) {
     return null;
   })();
 
-  mapInFlight.set(cacheKey, job);
+ mapInFlight.set(cacheKey, job);
   try {
     return await job;
   } finally {
     mapInFlight.delete(cacheKey);
+  }
+}
+
+function fetchText(url, redirectsLeft) {
+  return new Promise((resolve) => {
+    const mod = url.startsWith("https://") ? https : http;
+    const req = mod.get(
+      url,
+      {
+        headers: { "User-Agent": "cs2-web-radar/5.3" },
+        timeout: 6000,
+      },
+      (res) => {
+        if (
+          res.statusCode >= 300 &&
+          res.statusCode < 400 &&
+          res.headers.location &&
+          redirectsLeft > 0
+        ) {
+          res.resume();
+          const nextUrl = new URL(res.headers.location, url).toString();
+          resolve(fetchText(nextUrl, redirectsLeft - 1));
+          return;
+        }
+        if (res.statusCode !== 200) {
+          res.resume();
+          resolve("");
+          return;
+        }
+        const chunks = [];
+        let total = 0;
+        res.on("data", (c) => {
+          total += c.length;
+          if (total > 512 * 1024) {
+            req.destroy();
+            resolve("");
+            return;
+          }
+          chunks.push(c);
+        });
+        res.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+      }
+    );
+    req.on("timeout", () => {
+      req.destroy();
+      resolve("");
+    });
+    req.on("error", () => resolve(""));
+  });
+}
+
+function extractXmlTag(xml, tag) {
+  const re = new RegExp("<" + tag + ">\\s*(?:<!\\[CDATA\\[)?([^<\\]]+)(?:\\]\\]>)?\\s*</" + tag + ">", "i");
+  const m = xml.match(re);
+  return m ? m[1].trim() : "";
+}
+
+async function findAvatarUrl(steamId) {
+  if (STEAM_API_KEY) {
+    const apiUrl = "https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=" +
+      encodeURIComponent(STEAM_API_KEY) + "&steamids=" + steamId;
+    const raw = await fetchText(apiUrl, 2);
+    if (raw) {
+      try {
+        const data = JSON.parse(raw);
+        const p = data && data.response && data.response.players && data.response.players[0];
+        if (p) {
+          const u = p.avatarfull || p.avatarmedium || p.avatar || "";
+          if (u.startsWith("http")) return u;
+        }
+      } catch (_) {}
+    }
+  }
+
+  const xml = await fetchText("https://steamcommunity.com/profiles/" + steamId + "/?xml=1", 3);
+  if (xml) {
+    const u = extractXmlTag(xml, "avatarFull") || extractXmlTag(xml, "avatarMedium") || extractXmlTag(xml, "avatarIcon");
+    if (u.startsWith("http")) return u;
+  }
+
+  return "";
+}
+
+async function resolveAvatarImage(steamId) {
+  const cached = avatarCache.get(steamId);
+  if (cached) {
+    const ttl = cached.ok ? 21600000 : 300000;
+    if (Date.now() - cached.at < ttl) return cached.data;
+  }
+
+  if (avatarInFlight.has(steamId)) {
+    return avatarInFlight.get(steamId);
+  }
+
+  const job = (async () => {
+    const imgUrl = await findAvatarUrl(steamId);
+    const result = imgUrl ? await fetchBinary(imgUrl, 3) : null;
+    if (avatarCache.size > 400) {
+      const oldestKey = avatarCache.keys().next().value;
+      if (oldestKey) avatarCache.delete(oldestKey);
+    }
+    avatarCache.set(steamId, { ok: Boolean(result), data: result, at: Date.now() });
+    return result;
+  })();
+
+  avatarInFlight.set(steamId, job);
+  try {
+    return await job;
+  } finally {
+    avatarInFlight.delete(steamId);
   }
 }
 
@@ -3345,9 +3458,31 @@ const server = http.createServer(async (req, res) => {
       res.end("Map image unavailable");
       return;
     }
-    res.writeHead(200, {
+   res.writeHead(200, {
       "Content-Type": imgData.contentType,
       "Cache-Control": "public, max-age=86400",
+    });
+    res.end(imgData.buf);
+    return;
+  }
+
+  if (req.method === "GET" && pathname.startsWith("/avatar/")) {
+    const rawId = decodeURIComponent(pathname.slice(8)).trim();
+    const safeId = rawId.replace(/[^0-9]/g, "");
+    if (!/^7656\d{13}$/.test(safeId)) {
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+      res.end("Invalid steam id");
+      return;
+    }
+    const imgData = await resolveAvatarImage(safeId);
+    if (!imgData) {
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+      res.end("Avatar unavailable");
+      return;
+    }
+    res.writeHead(200, {
+      "Content-Type": imgData.contentType,
+      "Cache-Control": "public, max-age=21600",
     });
     res.end(imgData.buf);
     return;
