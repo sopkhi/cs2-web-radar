@@ -63,18 +63,10 @@ const MAP_BOUNDS = {
     minX: -2953, maxX: 2167, minY: -2956, maxY: 2164, flipY: false,
     sites: { A: [-1440, 800], B: [900, 620] },
     callouts: [
-      ["Т-спавн", "de_ancient: {
-    minX: -2953, maxX: 2167, minY: -2956, maxY: 2164, flipY: false,
-    sites: { A: [-1440, 800], B: [900, 620] },
-    callouts: [
       ["Т-спавн", "T Spawn", -420, -2280], ["КТ-спавн", "CT Spawn", -220, 1740], ["Мид", "Mid", -280, -320],
       ["Пончик", "Donut", -780, 180], ["Кейв", "Cave", 380, 260], ["Храм", "Temple", -1180, 1460],
       ["Мейн", "Main", -1680, -180], ["Рампа", "Ramp", 1040, -380], ["Лейн", "Lane", 1320, 420],
       ["Читка", "Cheetah", 420, -480], ["Ярд", "Yard", -1380, -1080], ["Ред", "Red Room", -280, 640],
-    ],
-  },T Spawn", -420, -2280], ["КТ-спавн", "CT Spawn", -220, 1740], ["Мид", "Mid", -280, -320],
-      ["Пончик", "Donut", -780, 180], ["Кейв", "Cave", 380, 260], ["Храм", "Temple", -1180, 1460],
-      ["Мейн", "Main", -1680, -180], ["Рампа", "Ramp", 1040, -380],
     ],
   },
   de_anubis: {
@@ -110,7 +102,7 @@ const MAP_BOUNDS = {
       ["Мейн", "Main", 880, 1420], ["Вент", "Vent", 420, -480], ["Квад", "Quad", -180, 1860],
     ],
   },
-  cs_office: { minX: -1838, maxX: 236cs_office: {
+  cs_office: {
     minX: -1838, maxX: 2360, minY: -2340, maxY: 1858, flipY: false,
     sites: { R: [-1120, -1580] },
     callouts: [
@@ -122,7 +114,7 @@ const MAP_BOUNDS = {
       ["Склад", "Storage", -220, 420], ["Офисы", "Main Hall", 220, -120],
     ],
   },
-  cs_italy:  { minX: -2647, maxX: 2063, minY: -2118, maxY: 2592, flipY: false },
+  cs_italy: { minX: -2647, maxX: 2063, minY: -2118, maxY: 2592, flipY: false },
 };
 
 const MAP_ALIASES = {
@@ -134,9 +126,7 @@ const MAP_ALIASES = {
 function resolveMapKey(raw) {
   const k = String(raw || "").toLowerCase().trim();
   return MAP_ALIASES[k] || k;
-}0, minY: -2340, maxY: 1858, flipY: false },
-  cs_italy:  { minX: -2647, maxX: 2063, minY: -2118, maxY: 2592, flipY: false },
-};
+}
 
 const REMOTE_MAP_SOURCES = [
   (m, lower) => "https://raw.githubusercontent.com/ghostcap-gaming/cs2-map-images/main/cs2/radars/" + m + (lower ? "_lower" : "") + "_radar_psd.png",
