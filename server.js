@@ -3958,13 +3958,9 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "GET" && pathname.startsWith("/map/")) {
     const rawName = decodeURIComponent(pathname.slice(5)).toLowerCase().trim();
-    const safeName = rawName.replaceif (req.method === "GET" && pathname.startsWith("/map/")) {
-    const rawName = decodeURIComponent(pathname.slice(5)).toLowerCase().trim();
     const safeName = rawName.replace(/[^a-z0-9_]/g, "");
     const isLower = safeName.endsWith("_lower");
-    const baseName = resolveMapKey(isLower ? safeName.slice(0, -6) : safeName);(/[^a-z0-9_]/g, "");
-    const isLower = safeName.endsWith("_lower");
-    const baseName = isLower ? safeName.slice(0, -6) : safeName;
+    const baseName = resolveMapKey(isLower ? safeName.slice(0, -6) : safeName);
     if (!baseName || !MAP_BOUNDS[baseName]) {
       res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
       res.end("Map not found");
