@@ -2367,11 +2367,7 @@ const HTML_TEMPLATE = `<!doctype html>
       zoomHintEl.textContent = tpl.replace("{z}", camZoom.toFixed(1));
     }
 
-    function normalizeMapName(name) {
-      if (!name || typeof name !== "string") return "";
-      let s = name.toLowerCase().trim();
-      const bs = String.fromCharCode(92);
-      if (s.indexOf(bs) !== -1) s =const MAP_ALIASES = {
+    const MAP_ALIASES = {
       ancient: "de_ancient",
       de_ancient_night: "de_ancient",
       office: "cs_office",
@@ -2386,11 +2382,6 @@ const HTML_TEMPLATE = `<!doctype html>
       if (s.endsWith(".vpk")) s = s.slice(0, -4);
       if (s.endsWith(".bsp")) s = s.slice(0, -4);
       return MAP_ALIASES[s] || s;
-    } s.split(bs).pop();
-      if (s.indexOf("/") !== -1) s = s.split("/").pop();
-      if (s.endsWith(".vpk")) s = s.slice(0, -4);
-      if (s.endsWith(".bsp")) s = s.slice(0, -4);
-      return s;
     }
 
     function getActiveMapKey() {
